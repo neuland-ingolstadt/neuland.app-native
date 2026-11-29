@@ -242,6 +242,13 @@ describe('lecturer search', () => {
 			vorname: 'Klaus',
 			tel_dienst: '',
 			raum: null
+		},
+		{
+			id: '4',
+			name: 'Ünlü',
+			vorname: 'Ömer',
+			tel_dienst: '',
+			raum: ''
 		}
 	] as never
 	const search = createLecturerSearch(lecturers)
@@ -255,12 +262,89 @@ describe('lecturer search', () => {
 		expect(getLecturerSearchTerms('K. Müller')).toEqual(['K', 'Müller'])
 	})
 
+	it('getLecturerSearchTerms - Should drop punctuation around words', () => {
+		expect(getLecturerSearchTerms('Müller?! "(Klaus)"')).toEqual([
+			'Müller',
+			'Klaus'
+		])
+		// iOS turns a double space into ". "
+		expect(getLecturerSearchTerms('Klaus. ')).toEqual(['Klaus'])
+		expect(getLecturerSearchTerms('Klaus Müller.')).toEqual(['Klaus', 'Müller'])
+		expect(getLecturerSearchTerms('Müller .')).toEqual(['Müller'])
+		expect(getLecturerSearchTerms('Müller - Klaus')).toEqual([
+			'Müller',
+			'Klaus'
+		])
+		expect(getLecturerSearchTerms('Müller-Lüdenscheid')).toEqual([
+			'Müller-Lüdenscheid'
+		])
+		expect(getLecturerSearchTerms('+49 841')).toEqual(['+49', '841'])
+	})
+
 	it('getLecturerSearchTerms - Should drop academic titles', () => {
 		expect(
 			getLecturerSearchTerms('Prof. Dr.-Ing. Dr. rer. nat. (FH) Max')
 		).toEqual(['Max'])
 		expect(getLecturerSearchTerms('Professorin Dr Max')).toEqual(['Max'])
 		expect(getLecturerSearchTerms('Prof. Dr.-Ing Max')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('Dipl.-Ing Max')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('Dipl-Ing Max')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('DIPL.-KFM. Max (Univ.)')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('Dr. phil. Max')).toEqual(['Max'])
+	})
+
+	it.each([
+		'Professor Doktor',
+		'Dipl.-Des.',
+		'Priv.-Doz. Dr. habil.',
+		'Dipl.-Inf.',
+		'Dr. jur.',
+		'Dipl.-Math.',
+		'Dr. med.',
+		'Dr. oec. publ.',
+		'Dipl.-Phys.',
+		'Dr. rer. pol.',
+		'Dr. techn.',
+		'Dipl.-Wirt.-Ing.',
+		'B.A.',
+		'B.Eng.',
+		'B.Sc.',
+		'LL.M.',
+		'BSc',
+		'LLM',
+		'MSc',
+		'PhD'
+	])('getLecturerSearchTerms - Should drop the title "%s"', (title) => {
+		expect(getLecturerSearchTerms(`${title} Max`)).toEqual(['Max'])
+	})
+
+	it('getLecturerSearchTerms - Should drop degrees', () => {
+		expect(getLecturerSearchTerms('M.Sc. Max')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('MSc Max PH.D.')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('M.A. Max')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('M.Eng. Max')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('Ma Max')).toEqual(['Ma', 'Max'])
+		expect(getLecturerSearchTerms('Ma. Meng Meng.')).toEqual([
+			'Ma',
+			'Meng',
+			'Meng'
+		])
+	})
+
+	it('getLecturerSearchTerms - Should split titles written without a space', () => {
+		expect(getLecturerSearchTerms('Dr.Müller')).toEqual(['Müller'])
+		expect(getLecturerSearchTerms('Prof.Dr.-Ing.Müller')).toEqual(['Müller'])
+	})
+
+	it('getLecturerSearchTerms - Should drop an honorary doctorate but keep initials', () => {
+		expect(getLecturerSearchTerms('Prof. Dr. h. c. Müller')).toEqual(['Müller'])
+		expect(getLecturerSearchTerms('Dr. h.c. Müller')).toEqual(['Müller'])
+		expect(getLecturerSearchTerms('Müller Dr. h.c.')).toEqual(['Müller'])
+		expect(getLecturerSearchTerms('H. C. Müller')).toEqual(['Müller'])
+		expect(getLecturerSearchTerms('H. Müller')).toEqual(['H', 'Müller'])
+	})
+
+	it('getLecturerSearchTerms - Should keep names that look like title parts', () => {
 		expect(getLecturerSearchTerms('Drexler Phil Ing-Marie')).toEqual([
 			'Drexler',
 			'Phil',
@@ -274,12 +358,21 @@ describe('lecturer search', () => {
 		expect(ids('Prof. Dr. Müller')?.[0]).toBe('1')
 	})
 
+	it('createLecturerSearch - Should handle titles and punctuation', () => {
+		expect(ids('Müller.')?.[0]).toBe('1')
+		expect(ids('Dr.Müller')?.[0]).toBe('1')
+		expect(ids('Klaus Müller.')).toEqual(['1'])
+		expect(ids('Prof. Dr. h. c. Müller')?.[0]).toBe('1')
+		expect(ids('Dipl.-Ing Müller')?.[0]).toBe('1')
+	})
+
 	it('createLecturerSearch - Should require every word to match', () => {
 		expect(ids('Max Müller')).toEqual([])
 	})
 
 	it('createLecturerSearch - Should ignore diacritics', () => {
 		expect(ids('Muller')?.[0]).toBe('1')
+		expect(ids('Omer Unlu')).toEqual(['4'])
 	})
 
 	it('createLecturerSearch - Should find rooms', () => {
@@ -301,19 +394,23 @@ describe('lecturer organisations', () => {
 		expect(
 			getLecturerOrganisations(
 				withOrganisation(
+					'Sprachenzentrum',
 					'Verwaltung',
 					'Fakultät Maschinenbau',
 					null,
 					'',
+					'Verwaltung',
 					'Fakultät Informatik',
 					'Fakultät Maschinenbau',
-					'Fakultät Informatik'
+					'Verwaltung'
 				)
 			)
+			// equal sizes in alphabetical order
 		).toEqual([
-			'Fakultät Informatik',
+			'Verwaltung',
 			'Fakultät Maschinenbau',
-			'Verwaltung'
+			'Fakultät Informatik',
+			'Sprachenzentrum'
 		] as never)
 	})
 
