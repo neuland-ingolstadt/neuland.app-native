@@ -68,6 +68,8 @@ const HONORARY_DOCTORATE = /(^|[\s,.])h\.\s*c\.(?=[\s,]|$)/giu
 /** A word with an optional period, so "Dr.Müller" becomes "Dr." and "Müller". */
 const QUERY_WORD = /[^\s,.]+\.?/gu
 
+const WORD_CHARACTER = /[\p{L}\p{N}]/u
+
 export interface LecturerLink {
 	name: string
 	lecturer?: NormalizedLecturer
@@ -223,6 +225,27 @@ export function normalizeLecturers(entries: Lecturers[]): NormalizedLecturer[] {
 		.sort((a, b) => a.name.localeCompare(b.name))
 }
 
+/**
+ * Strips punctuation around a word but keeps the "+" of a phone number. A loop,
+ * because a regex for the end backtracks on long runs of punctuation.
+ */
+function trimPunctuation(piece: string): string {
+	const characters = Array.from(piece)
+	let start = 0
+	while (
+		start < characters.length &&
+		characters[start] !== '+' &&
+		!WORD_CHARACTER.test(characters[start])
+	) {
+		start++
+	}
+	let end = characters.length
+	while (end > start && !WORD_CHARACTER.test(characters[end - 1])) {
+		end--
+	}
+	return characters.slice(start, end).join('')
+}
+
 function isDegree(word: string): boolean {
 	const letters = word.toLocaleLowerCase('de').replaceAll('.', '')
 	return (
@@ -257,7 +280,7 @@ export function getLecturerSearchTerms(query: string): string[] {
 		.split(/[\s,]+/)) {
 		if (isDegree(token)) continue
 		for (const piece of token.match(QUERY_WORD) ?? []) {
-			const word = piece.replace(/^[^\p{L}\p{N}+]+|[^\p{L}\p{N}]+$/gu, '')
+			const word = trimPunctuation(piece)
 			if (word !== '' && !isAcademicTitle(piece, word)) {
 				terms.push(word)
 			}
