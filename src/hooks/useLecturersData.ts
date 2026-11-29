@@ -4,16 +4,18 @@ import {
 	useQuery
 } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
-import Fuse from 'fuse.js'
-import { use, useMemo } from 'react'
+import { use, useMemo, useState } from 'react'
 import API from '@/api/thi-authenticated-api'
 import { NoSessionError } from '@/api/thi-session'
 import { UserKindContext } from '@/components/contexts'
 import { USER_GUEST, USER_STUDENT } from '@/data/constants'
-import { Funktion, type Lecturers } from '@/types/thi-api'
+import { Funktion, type Organisation } from '@/types/thi-api'
 import type { NormalizedLecturer } from '@/types/utils'
 import { extractFaculty, getPersonalData } from '@/utils/api-utils'
 import {
+	createLecturerSearch,
+	findFacultyOrganisation,
+	getLecturerOrganisations,
 	LECTURER_GC_TIME_MS,
 	LECTURER_STALE_TIME_MS,
 	normalizeLecturers
@@ -49,6 +51,9 @@ export function useLecturersData(localSearch: string): {
 	personalLecturersResult: UseQueryResult<NormalizedLecturer[], Error>
 	facultyData: NormalizedLecturer[]
 	displaysProfessors: boolean
+	organisations: Organisation[]
+	selectedOrganisation: Organisation | null
+	selectOrganisation: (organisation: Organisation | null) => void
 	filteredLecturers: NormalizedLecturer[]
 	sections: {
 		title: string
@@ -57,6 +62,10 @@ export function useLecturersData(localSearch: string): {
 } {
 	const router = useRouter()
 	const { userKind = USER_GUEST } = use(UserKindContext)
+	// `undefined` until the user picks a chip, so the own faculty is preselected
+	const [organisationChoice, setOrganisationChoice] = useState<
+		Organisation | null | undefined
+	>(undefined)
 
 	const { data } = useQuery({
 		queryKey: ['personalData'],
@@ -117,45 +126,57 @@ export function useLecturersData(localSearch: string): {
 		return null
 	}, [data])
 
-	const filteredLecturers = useMemo(() => {
-		const allData = allLecturersResult?.data ?? []
-		if (localSearch !== '') {
-			const options = {
-				keys: ['name', 'vorname', 'tel_dienst', 'raum'],
-				threshold: 0.4,
-				useExtendedSearch: true
-			}
+	const searchLecturers = useMemo(
+		() => createLecturerSearch(allLecturersResult.data ?? []),
+		[allLecturersResult.data]
+	)
 
-			const fuse = new Fuse(allData, options)
-			const result = fuse.search(localSearch)
-			return result.map((item) => item.item)
+	const searchResults = useMemo(
+		() => searchLecturers(localSearch),
+		[searchLecturers, localSearch]
+	)
+
+	const filteredLecturers = searchResults ?? allLecturersResult.data ?? []
+
+	const { tabData, organisations, displaysProfessors } = useMemo(() => {
+		const allData = allLecturersResult.data ?? []
+		const displaysProfessors = faculty === null
+		const tabData = displaysProfessors
+			? allData.filter((lecturer) => lecturer.funktion === Funktion.ProfessorIn)
+			: allData
+
+		return {
+			tabData,
+			organisations: getLecturerOrganisations(tabData),
+			displaysProfessors
 		}
-		return allData
-	}, [allLecturersResult?.data, localSearch])
-
-	const { facultyData, displaysProfessors } = useMemo(() => {
-		const allData = allLecturersResult?.data
-		if (faculty !== null) {
-			const filtered =
-				allData?.filter((lecturer: Lecturers) =>
-					lecturer.organisation?.includes(faculty)
-				) ?? []
-			return { facultyData: filtered, displaysProfessors: false }
-		}
-
-		const filtered =
-			allData?.filter(
-				(lecturer: Lecturers) =>
-					lecturer.funktion !== null &&
-					lecturer.funktion === Funktion.ProfessorIn
-			) ?? []
-
-		return { facultyData: filtered, displaysProfessors: true }
 	}, [faculty, allLecturersResult.data])
 
+	const ownOrganisation =
+		faculty === null ? null : findFacultyOrganisation(organisations, faculty)
+	const selectedOrganisation =
+		organisationChoice === undefined ||
+		(organisationChoice !== null && !organisations.includes(organisationChoice))
+			? ownOrganisation
+			: organisationChoice
+
+	const facultyData = useMemo(
+		() =>
+			selectedOrganisation === null
+				? tabData
+				: tabData.filter(
+						(lecturer) => lecturer.organisation === selectedOrganisation
+					),
+		[tabData, selectedOrganisation]
+	)
+
+	// search results stay in relevance order, so they get no letter headers
 	const sections = useMemo(
-		() => generateSections(filteredLecturers),
-		[filteredLecturers]
+		() =>
+			searchResults === null
+				? generateSections(allLecturersResult.data)
+				: [{ title: '', data: searchResults }],
+		[searchResults, allLecturersResult.data]
 	)
 
 	return {
@@ -163,6 +184,9 @@ export function useLecturersData(localSearch: string): {
 		personalLecturersResult,
 		facultyData,
 		displaysProfessors,
+		organisations,
+		selectedOrganisation,
+		selectOrganisation: setOrganisationChoice,
 		filteredLecturers,
 		sections
 	}

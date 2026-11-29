@@ -55,7 +55,7 @@ export default function LecturerSearchSectionList({
 	) : (
 		<>
 			<View style={styles.resultsCountContainer}>
-				<Text className="text-label text-[13px] px-3 text-right">
+				<Text className="text-label text-[13px] px-3 android:py-2 text-right">
 					{filteredLecturersCount} {t('pages.lecturers.results')}
 				</Text>
 			</View>
@@ -67,13 +67,19 @@ export default function LecturerSearchSectionList({
 						<LecturerRow item={item} />
 					</View>
 				)}
-				renderSectionHeader={({ section: { title } }) => (
-					<View className="bg-background px-1 py-2">
-						<Text className="text-text text-[17px] font-bold uppercase">
-							{title}
-						</Text>
-					</View>
-				)}
+				renderSectionHeader={({ section: { title } }) =>
+					title === '' ? (
+						// keeps ranked results from sticking to the result count; Android
+						// pads the count itself, as its section headers are not sticky
+						<View className="bg-background h-2 android:h-0" />
+					) : (
+						<View className="bg-background px-1 py-2">
+							<Text className="text-text text-[17px] font-bold uppercase">
+								{title}
+							</Text>
+						</View>
+					)
+				}
 				contentContainerStyle={styles.contentContainer}
 			/>
 		</>

@@ -1,9 +1,16 @@
-import type { Lecturers } from '@/types/thi-api'
+import Fuse from 'fuse.js'
+import type { Lecturers, Organisation } from '@/types/thi-api'
 import type { NormalizedLecturer } from '@/types/utils'
 
 /** Lecturer directory data changes rarely; pull-to-refresh still forces a refetch. */
 export const LECTURER_STALE_TIME_MS = 1000 * 60 * 60 * 12 // 12 hours
 export const LECTURER_GC_TIME_MS = 1000 * 60 * 60 * 24 * 7 // 7 days
+
+const LECTURER_SEARCH_KEYS = ['name', 'vorname', 'tel_dienst', 'raum']
+
+/** "Prof", "Dr", abbreviations such as "rer." or "Dipl.-Ing." and "(FH)". */
+const ACADEMIC_TITLE_PATTERN =
+	/^((prof(essor(in)?)?|dr|doktor)\.?(-ing\.?)?|\(.*\)|.{2,}\.)$/i
 
 export interface LecturerLink {
 	name: string
@@ -158,4 +165,70 @@ export function normalizeLecturers(entries: Lecturers[]): NormalizedLecturer[] {
 			)
 		}))
 		.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/**
+ * Splits a search query into the words to look for. Academic titles are dropped
+ * because they are not part of any searched field.
+ */
+export function getLecturerSearchTerms(query: string): string[] {
+	return query
+		.split(/[\s,]+/)
+		.filter((word) => word !== '' && !ACADEMIC_TITLE_PATTERN.test(word))
+		.map((word) => word.replace(/\.$/, ''))
+}
+
+/**
+ * Creates a fuzzy search over the lecturers. Every word of a query has to match,
+ * but each one may match a different field, so "Vorname Nachname" works.
+ * The search returns matches ordered by relevance, or `null` if the query
+ * contains nothing to search for.
+ */
+export function createLecturerSearch(
+	lecturers: NormalizedLecturer[]
+): (query: string) => NormalizedLecturer[] | null {
+	const fuse = new Fuse(lecturers, {
+		keys: LECTURER_SEARCH_KEYS,
+		threshold: 0.3,
+		ignoreDiacritics: true
+	})
+
+	return (query) => {
+		const terms = getLecturerSearchTerms(query)
+		if (terms.length === 0) return null
+
+		return fuse
+			.search({
+				$and: terms.map((term) => ({
+					$or: LECTURER_SEARCH_KEYS.map((key) => ({ [key]: term }))
+				}))
+			})
+			.map((result) => result.item)
+	}
+}
+
+/** Organisations occurring in the list, the one with the most entries first. */
+export function getLecturerOrganisations(
+	lecturers: NormalizedLecturer[]
+): Organisation[] {
+	const counts = new Map<Organisation, number>()
+	for (const { organisation } of lecturers) {
+		if (!organisation) continue
+		counts.set(organisation, (counts.get(organisation) ?? 0) + 1)
+	}
+
+	return [...counts.keys()].sort(
+		(a, b) =>
+			(counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b, 'de')
+	)
+}
+
+/** The organisation belonging to a faculty name from `course-short-names.json`. */
+export function findFacultyOrganisation(
+	organisations: Organisation[],
+	faculty: string
+): Organisation | null {
+	return (
+		organisations.find((organisation) => organisation.includes(faculty)) ?? null
+	)
 }

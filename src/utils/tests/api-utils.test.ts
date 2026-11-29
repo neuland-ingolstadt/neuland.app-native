@@ -123,6 +123,12 @@ describe('api-utils', () => {
 		)
 	})
 
+	it('extractFaculty - Should match the API name of the continuing education campus', () => {
+		const faculty = apiUtils.extractFaculty({ stg: 'MIM' } as never)
+
+		expect('THI Campus für Weiterbildung').toContain(faculty as string)
+	})
+
 	it('extractFaculty - Should return null for unknown or missing study codes', () => {
 		expect(apiUtils.extractFaculty({ stg: 'UNKNOWN' } as never)).toBeNull()
 		expect(apiUtils.extractFaculty(undefined)).toBeNull()

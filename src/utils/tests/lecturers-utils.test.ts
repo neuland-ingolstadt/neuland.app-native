@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test'
 import {
+	createLecturerSearch,
+	findFacultyOrganisation,
+	getLecturerOrganisations,
+	getLecturerSearchTerms,
 	normalizeLecturers,
 	parseLecturerIds,
 	resolveLecturerLinks
@@ -213,5 +217,123 @@ describe('lecturers-utils', () => {
 
 		const result = normalizeLecturers(entries)
 		expect(result.map((entry) => entry.name)).toEqual(['Alpha', 'Zeta'])
+	})
+})
+
+describe('lecturer search', () => {
+	const lecturers = [
+		{
+			id: '1',
+			name: 'Müller',
+			vorname: 'Klaus',
+			tel_dienst: '+49 841 93481111',
+			raum: 'G123'
+		},
+		{
+			id: '2',
+			name: 'Mustermann',
+			vorname: 'Max',
+			tel_dienst: '+49 841 93482222',
+			raum: 'A001'
+		},
+		{
+			id: '3',
+			name: 'Beispiel',
+			vorname: 'Klaus',
+			tel_dienst: '',
+			raum: null
+		}
+	] as never
+	const search = createLecturerSearch(lecturers)
+	const ids = (query: string) => search(query)?.map((lecturer) => lecturer.id)
+
+	it('getLecturerSearchTerms - Should split on spaces and commas', () => {
+		expect(getLecturerSearchTerms('  Müller, Klaus ')).toEqual([
+			'Müller',
+			'Klaus'
+		])
+		expect(getLecturerSearchTerms('K. Müller')).toEqual(['K', 'Müller'])
+	})
+
+	it('getLecturerSearchTerms - Should drop academic titles', () => {
+		expect(
+			getLecturerSearchTerms('Prof. Dr.-Ing. Dr. rer. nat. (FH) Max')
+		).toEqual(['Max'])
+		expect(getLecturerSearchTerms('Professorin Dr Max')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('Prof. Dr.-Ing Max')).toEqual(['Max'])
+		expect(getLecturerSearchTerms('Drexler Phil Ing-Marie')).toEqual([
+			'Drexler',
+			'Phil',
+			'Ing-Marie'
+		])
+	})
+
+	it('createLecturerSearch - Should match first and last name in any order', () => {
+		expect(ids('Klaus Müller')).toEqual(['1'])
+		expect(ids('Müller Klaus')).toEqual(['1'])
+		expect(ids('Prof. Dr. Müller')?.[0]).toBe('1')
+	})
+
+	it('createLecturerSearch - Should require every word to match', () => {
+		expect(ids('Max Müller')).toEqual([])
+	})
+
+	it('createLecturerSearch - Should ignore diacritics', () => {
+		expect(ids('Muller')?.[0]).toBe('1')
+	})
+
+	it('createLecturerSearch - Should find rooms', () => {
+		expect(ids('G123')?.[0]).toBe('1')
+	})
+
+	it('createLecturerSearch - Should return null without a search term', () => {
+		expect(search('')).toBeNull()
+		expect(search('   ')).toBeNull()
+		expect(search('Prof. Dr.')).toBeNull()
+	})
+})
+
+describe('lecturer organisations', () => {
+	const withOrganisation = (...organisations: (string | null)[]) =>
+		organisations.map((organisation) => ({ organisation })) as never
+
+	it('getLecturerOrganisations - Should order by size and skip empty values', () => {
+		expect(
+			getLecturerOrganisations(
+				withOrganisation(
+					'Verwaltung',
+					'Fakultät Maschinenbau',
+					null,
+					'',
+					'Fakultät Informatik',
+					'Fakultät Maschinenbau',
+					'Fakultät Informatik'
+				)
+			)
+		).toEqual([
+			'Fakultät Informatik',
+			'Fakultät Maschinenbau',
+			'Verwaltung'
+		] as never)
+	})
+
+	it('findFacultyOrganisation - Should match faculty names against API values', () => {
+		const organisations = [
+			'THI Business School',
+			'Fakultät Elektro- und Informationstechnik',
+			'Fakultät Informatik',
+			'THI Campus für Weiterbildung'
+		] as never
+
+		expect(findFacultyOrganisation(organisations, 'Informatik')).toBe(
+			'Fakultät Informatik' as never
+		)
+		expect(findFacultyOrganisation(organisations, 'Business School')).toBe(
+			'THI Business School' as never
+		)
+		expect(
+			findFacultyOrganisation(organisations, 'Campus für Weiterbildung')
+		).toBe('THI Campus für Weiterbildung' as never)
+		expect(findFacultyOrganisation(organisations, 'Maschinenbau')).toBeNull()
 	})
 })
