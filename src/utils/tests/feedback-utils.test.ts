@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import {
+	canAccessFeedbackSurvey,
 	createFeedbackId,
 	getFeedbackCategories,
 	getFeedbackFollowUp,
@@ -7,6 +8,21 @@ import {
 	shuffled,
 	toOptionalText
 } from '../feedback-utils'
+
+describe('canAccessFeedbackSurvey', () => {
+	it('allows access only when the feature is on and accent is locked', () => {
+		expect(canAccessFeedbackSurvey(true, false)).toBe(true)
+	})
+
+	it('blocks access when the feature flag is off', () => {
+		expect(canAccessFeedbackSurvey(false, false)).toBe(false)
+	})
+
+	it('blocks access when the accent is already unlocked', () => {
+		expect(canAccessFeedbackSurvey(true, true)).toBe(false)
+		expect(canAccessFeedbackSurvey(false, true)).toBe(false)
+	})
+})
 
 describe('getFeedbackFollowUp', () => {
 	it('asks for improvements up to a neutral rating', () => {
