@@ -195,6 +195,7 @@
 			"personal": "Persönliche",
 			"faculty": "Fakultät",
 			"professors": "Professoren",
+			"filterAll": "Alle",
 			"error": {
 				"title": "Keine Dozenten gefunden",
 				"subtitle": "Konfiguriere deinen Stundenplan, um die persönlichen Dozenten anzuzeigen."

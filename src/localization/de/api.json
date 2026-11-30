@@ -9,16 +9,30 @@
 		"unbestimmt": "unspecified"
 	},
 	"lecturerOrganizations": {
-		"Fakultät Business School": "Fakultät Business School",
+		"THI Business School": "THI Business School",
 		"Fakultät Elektro- und Informationstechnik": "Fakultät Elektro- und Informationstechnik",
 		"Fakultät Informatik": "Fakultät Informatik",
 		"Fakultät Maschinenbau": "Fakultät Maschinenbau",
+		"Fakultät Nachhaltige Infrastruktur": "Fakultät Nachhaltige Infrastruktur",
 		"Fakultät Wirtschaftsingenieurwesen": "Fakultät Wirtschaftsingenieurwesen",
-		"Institut für Akademische Weiterbildung": "Institut für Akademische Weiterbildung",
-		"Nachhaltige Infrastruktur": "Nachhaltige Infrastruktur",
+		"THI Campus für Weiterbildung": "THI Campus für Weiterbildung",
+		"Forschungsinsitute": "Forschungsinstitute",
+		"International Welcome Center": "International Welcome Center",
 		"Sprachenzentrum": "Sprachenzentrum",
-		"Verwaltung": "Verwaltung",
-		"Zentrum für Angewandte Forschung": "Zentrum für Angewandte Forschung"
+		"Verwaltung": "Verwaltung"
+	},
+	"lecturerOrganizationsShort": {
+		"THI Business School": "Business School",
+		"Fakultät Elektro- und Informationstechnik": "Elektro- und Informationstechnik",
+		"Fakultät Informatik": "Informatik",
+		"Fakultät Maschinenbau": "Maschinenbau",
+		"Fakultät Nachhaltige Infrastruktur": "Nachhaltige Infrastruktur",
+		"Fakultät Wirtschaftsingenieurwesen": "Wirtschaftsingenieurwesen",
+		"THI Campus für Weiterbildung": "Weiterbildung",
+		"Forschungsinsitute": "Forschungsinstitute",
+		"International Welcome Center": "Welcome Center",
+		"Sprachenzentrum": "Sprachenzentrum",
+		"Verwaltung": "Verwaltung"
 	},
 	"roomTypes": {
 		"PC-Pool": "PC-Pool",

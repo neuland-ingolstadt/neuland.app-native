@@ -9,16 +9,30 @@
 		"unbestimmt": "indeterminate"
 	},
 	"lecturerOrganizations": {
-		"Fakultät Business School": "Faculty Business School",
+		"THI Business School": "THI Business School",
 		"Fakultät Elektro- und Informationstechnik": "Faculty of Electrical Engineering and Information Technology",
 		"Fakultät Informatik": "Faculty of Computer Science",
 		"Fakultät Maschinenbau": "Faculty of Mechanical Engineering",
+		"Fakultät Nachhaltige Infrastruktur": "Faculty of Sustainable Infrastructure",
 		"Fakultät Wirtschaftsingenieurwesen": "Faculty of Industrial Engineering",
-		"Institut für Akademische Weiterbildung": "Institute for Academic Continuing Education",
-		"Nachhaltige Infrastruktur": "Sustainable infrastructure",
+		"THI Campus für Weiterbildung": "THI Campus for Continuing Education",
+		"Forschungsinsitute": "Research Institutes",
+		"International Welcome Center": "International Welcome Center",
 		"Sprachenzentrum": "Language Center",
-		"Verwaltung": "Management",
-		"Zentrum für Angewandte Forschung": "Center for Applied Research"
+		"Verwaltung": "Management"
+	},
+	"lecturerOrganizationsShort": {
+		"THI Business School": "Business School",
+		"Fakultät Elektro- und Informationstechnik": "Electrical Engineering and IT",
+		"Fakultät Informatik": "Computer Science",
+		"Fakultät Maschinenbau": "Mechanical Engineering",
+		"Fakultät Nachhaltige Infrastruktur": "Sustainable Infrastructure",
+		"Fakultät Wirtschaftsingenieurwesen": "Industrial Engineering",
+		"THI Campus für Weiterbildung": "Continuing Education",
+		"Forschungsinsitute": "Research Institutes",
+		"International Welcome Center": "Welcome Center",
+		"Sprachenzentrum": "Language Center",
+		"Verwaltung": "Administration"
 	},
 	"roomTypes": {
 		"PC-Pool": "PC-Pool",

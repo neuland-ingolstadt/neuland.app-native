@@ -195,6 +195,7 @@
 			"personal": "Personal",
 			"faculty": "Faculty",
 			"professors": "Professors",
+			"filterAll": "All",
 			"error": {
 				"title": "No lecturers found",
 				"subtitle": "Setup your timetable to view your personal lecturers."

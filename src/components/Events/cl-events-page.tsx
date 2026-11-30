@@ -1,22 +1,13 @@
 import { FlashList } from '@shopify/flash-list'
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
-import { selectionAsync } from 'expo-haptics'
 import { type Href, router } from 'expo-router'
 import type React from 'react'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-	LayoutAnimation,
-	Platform,
-	Pressable,
-	RefreshControl,
-	ScrollView,
-	StyleSheet,
-	Text,
-	View
-} from 'react-native'
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import ErrorView from '@/components/Error/error-view'
 import CLEventRow from '@/components/Rows/event-row'
+import FilterChips from '@/components/Universal/filter-chips'
 import LoadingIndicator from '@/components/Universal/loading-indicator'
 import { useRefreshByUser } from '@/hooks'
 import {
@@ -36,30 +27,6 @@ import { EmptyEventsAnimation } from './empty-events-animation'
 
 const MemoizedEventRow = memo(CLEventRow)
 
-const clubOrderLayoutAnimation = {
-	duration: 250,
-	update: {
-		type: LayoutAnimation.Types.easeInEaseOut
-	}
-} as const
-
-const shouldAnimateClubOrder = (
-	currentId: number | null,
-	nextId: number | null,
-	organizers: CampusLifeOrganizer[]
-): boolean => {
-	if (currentId === nextId) {
-		return false
-	}
-	if (currentId != null) {
-		return true
-	}
-	if (nextId == null) {
-		return false
-	}
-	return organizers.findIndex((organizer) => organizer.id === nextId) > 0
-}
-
 interface ClEventsPageProps {
 	clEventsResult: UseQueryResult<CampusLifeEvent[], Error>
 	organizerKind?: CampusLifePublicOrganizerKind
@@ -78,11 +45,6 @@ export default function ClEventsPage({
 	const [selectedOrganizerId, setSelectedOrganizerId] = useState<number | null>(
 		null
 	)
-	const didLongPressRef = useRef(false)
-	const clubsScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null)
-	const skipClubScrollRef = useRef(true)
-	const selectedOrganizerIdRef = useRef(selectedOrganizerId)
-	selectedOrganizerIdRef.current = selectedOrganizerId
 
 	const organizersQuery = useQuery({
 		queryKey: [QUERY_KEYS.CAMPUS_LIFE_ORGANIZERS, organizerKind],
@@ -91,28 +53,12 @@ export default function ClEventsPage({
 		gcTime: 1000 * 60 * 60 * 24
 	})
 
-	const baseFeaturedOrganizers = useMemo<CampusLifeOrganizer[]>(() => {
+	const featuredOrganizers = useMemo<CampusLifeOrganizer[]>(() => {
 		if (organizersQuery.data == null) {
 			return []
 		}
 		return organizersQuery.data.slice(0, 8)
 	}, [organizersQuery.data])
-
-	const featuredOrganizers = useMemo<CampusLifeOrganizer[]>(() => {
-		if (selectedOrganizerId == null) {
-			return baseFeaturedOrganizers
-		}
-		const selectedIndex = baseFeaturedOrganizers.findIndex(
-			(organizer) => organizer.id === selectedOrganizerId
-		)
-		if (selectedIndex <= 0) {
-			return baseFeaturedOrganizers
-		}
-		const reordered = [...baseFeaturedOrganizers]
-		const [selected] = reordered.splice(selectedIndex, 1)
-		reordered.unshift(selected)
-		return reordered
-	}, [baseFeaturedOrganizers, selectedOrganizerId])
 
 	const remainingOrganizersCount = useMemo(() => {
 		if (organizersQuery.data == null) {
@@ -144,30 +90,6 @@ export default function ClEventsPage({
 		isRefetchingByUser: isRefetchingByUserClEvents,
 		refetchByUser: refetchByUserClEvents
 	} = useRefreshByUser(clEventsResult.refetch)
-
-	const onFilterPress = (organizerId: number | null): void => {
-		const current = selectedOrganizerIdRef.current
-		const nextId = organizerId === current ? null : organizerId
-		if (nextId === current) {
-			return
-		}
-		if (shouldAnimateClubOrder(current, nextId, baseFeaturedOrganizers)) {
-			LayoutAnimation.configureNext(clubOrderLayoutAnimation)
-		}
-		selectedOrganizerIdRef.current = nextId
-		setSelectedOrganizerId(nextId)
-		if (Platform.OS === 'ios') {
-			void selectionAsync()
-		}
-	}
-
-	useEffect(() => {
-		if (skipClubScrollRef.current) {
-			skipClubScrollRef.current = false
-			return
-		}
-		clubsScrollRef.current?.scrollTo({ x: 0, animated: true })
-	}, [selectedOrganizerId])
 
 	const renderItem = ({ item }: { item: CampusLifeEvent }) => (
 		<View className="mb-2">
@@ -237,76 +159,27 @@ export default function ClEventsPage({
 													</Pressable>
 												)}
 											</View>
-											<ScrollView
-												ref={clubsScrollRef}
-												horizontal
-												showsHorizontalScrollIndicator={false}
-												contentContainerStyle={styles.clubsScrollContent}
-											>
-												<Pressable
-													className={`bg-card border-hairline border-border rounded-infinite px-4 py-2.5 mr-2 ${
-														selectedOrganizerId == null
-															? 'bg-primary border-primary'
-															: ''
-													}`}
-													onPress={() => {
-														onFilterPress(null)
-													}}
-												>
-													<Text
-														className={`text-sm font-semibold ${
-															selectedOrganizerId == null
-																? 'text-background'
-																: 'text-text'
-														}`}
-													>
-														{t(
-															`pages.${i18nPage}.${organizersSection}.filterAll` as 'pages.clEvents.clubs.filterAll'
-														)}
-													</Text>
-												</Pressable>
-												{featuredOrganizers.map((organizer) => (
-													<Pressable
-														key={organizer.id}
-														className={`bg-card border-hairline border-border rounded-infinite px-4 py-2.5 mr-2 ${
-															selectedOrganizerId === organizer.id
-																? 'bg-primary border-primary'
-																: ''
-														}`}
-														onPressIn={() => {
-															didLongPressRef.current = false
-														}}
-														onLongPress={() => {
-															didLongPressRef.current = true
-															router.push({
-																pathname: '/events/organiser/[id]',
-																params: campusLifeOrganiserParams(
-																	organizer.id,
-																	organizerKind
-																)
-															})
-														}}
-														delayLongPress={250}
-														onPress={() => {
-															if (didLongPressRef.current) {
-																didLongPressRef.current = false
-																return
-															}
-															onFilterPress(organizer.id)
-														}}
-													>
-														<Text
-															className={`text-sm font-semibold ${
-																selectedOrganizerId === organizer.id
-																	? 'text-background'
-																	: 'text-text'
-															}`}
-														>
-															{organizer.name}
-														</Text>
-													</Pressable>
-												))}
-												{clubsListRoute != null &&
+											<FilterChips
+												chips={featuredOrganizers.map((organizer) => ({
+													id: organizer.id,
+													label: organizer.name
+												}))}
+												selectedId={selectedOrganizerId}
+												onSelect={setSelectedOrganizerId}
+												allLabel={t(
+													`pages.${i18nPage}.${organizersSection}.filterAll` as 'pages.clEvents.clubs.filterAll'
+												)}
+												onChipLongPress={(organizerId) => {
+													router.push({
+														pathname: '/events/organiser/[id]',
+														params: campusLifeOrganiserParams(
+															organizerId,
+															organizerKind
+														)
+													})
+												}}
+												trailing={
+													clubsListRoute != null &&
 													remainingOrganizersCount > 0 && (
 														<Pressable
 															className="bg-primary border-hairline border-primary rounded-infinite px-4 py-2.5"
@@ -321,8 +194,9 @@ export default function ClEventsPage({
 																)}
 															</Text>
 														</Pressable>
-													)}
-											</ScrollView>
+													)
+												}
+											/>
 										</View>
 									) : null}
 									<Text className="text-text text-[19px] font-semibold pb-2">
@@ -394,10 +268,5 @@ const styles = StyleSheet.create({
 		marginBottom: 8,
 		marginHorizontal: -PAGE_MARGIN,
 		paddingHorizontal: PAGE_MARGIN
-	},
-	clubsScrollContent: {
-		alignItems: 'center',
-		paddingRight: PAGE_MARGIN,
-		paddingVertical: 2
 	}
 })

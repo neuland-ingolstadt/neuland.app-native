@@ -40,8 +40,8 @@ export interface Clubs {
 
 export interface CourseShortNames {
 	'Business School': string[]
+	'Campus für Weiterbildung': string[]
 	'Elektro- und Informationstechnik': string[]
-	'Institut für Akademische Weiterbildung': string[]
 	Informatik: string[]
 	Maschinenbau: string[]
 	Wirtschaftsingenieurwesen: string[]
