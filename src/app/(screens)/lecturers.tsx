@@ -11,6 +11,7 @@ import PagerView from '@/components/Layout/pager-view'
 import LecturerList from '@/components/Lecturers/lecturer-list'
 import LecturerSearchSectionList from '@/components/Lecturers/lecturer-search-section-list'
 import { lecturersStyles as styles } from '@/components/Lecturers/lecturers-styles'
+import FilterChips from '@/components/Universal/filter-chips'
 import ToggleRow from '@/components/Universal/toggle-row'
 import { USER_GUEST } from '@/data/constants'
 import { useLecturersData } from '@/hooks/useLecturersData'
@@ -22,7 +23,7 @@ export default function LecturersScreen(): React.JSX.Element {
 	const navigation = useNavigation()
 	const [selectedPage, setSelectedPage] = useState(0)
 	const textColor = toColor(useCSSVariable('--color-text'))
-	const { t } = useTranslation('common')
+	const { t } = useTranslation(['common', 'api'])
 	const pagerViewRef = useRef<PagerView>(null)
 	const [localSearch, setLocalSearch] = useState('')
 	const [isSearchBarFocused, setLocalSearchBarFocused] = useState(false)
@@ -32,6 +33,9 @@ export default function LecturersScreen(): React.JSX.Element {
 		personalLecturersResult,
 		facultyData,
 		displaysProfessors,
+		organisations,
+		selectedOrganisation,
+		selectOrganisation,
 		filteredLecturers,
 		sections
 	} = useLecturersData(localSearch)
@@ -117,6 +121,22 @@ export default function LecturersScreen(): React.JSX.Element {
 									queryResult={allLecturersResult}
 									lecturers={facultyData}
 									variant="faculty"
+									header={
+										<View className="mb-3">
+											<FilterChips
+												chips={organisations.map((organisation) => ({
+													id: organisation,
+													label: t(
+														`lecturerOrganizationsShort.${organisation}`,
+														{ ns: 'api', defaultValue: organisation }
+													)
+												}))}
+												selectedId={selectedOrganisation}
+												onSelect={selectOrganisation}
+												allLabel={t('pages.lecturers.filterAll')}
+											/>
+										</View>
+									}
 								/>
 							</View>
 						</PagerView>

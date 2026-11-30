@@ -95,16 +95,18 @@ export enum IstIntern {
 }
 
 export enum Organisation {
-	FakultätBusinessSchool = 'Fakultät Business School',
+	THIBusinessSchool = 'THI Business School',
 	FakultätElektroUndInformationstechnik = 'Fakultät Elektro- und Informationstechnik',
 	FakultätInformatik = 'Fakultät Informatik',
 	FakultätMaschinenbau = 'Fakultät Maschinenbau',
+	FakultätNachhaltigeInfrastruktur = 'Fakultät Nachhaltige Infrastruktur',
 	FakultätWirtschaftsingenieurwesen = 'Fakultät Wirtschaftsingenieurwesen',
-	InstitutFürAkademischeWeiterbildung = 'Institut für Akademische Weiterbildung',
-	NachhaltigeInfrastruktur = 'Nachhaltige Infrastruktur',
+	THICampusFürWeiterbildung = 'THI Campus für Weiterbildung',
+	// sic: the API misspells this value
+	Forschungsinstitute = 'Forschungsinsitute',
+	InternationalWelcomeCenter = 'International Welcome Center',
 	Sprachenzentrum = 'Sprachenzentrum',
-	Verwaltung = 'Verwaltung',
-	ZentrumFürAngewandteForschung = 'Zentrum für Angewandte Forschung'
+	Verwaltung = 'Verwaltung'
 }
 
 export interface PersData {
