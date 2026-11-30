@@ -15,12 +15,14 @@ interface LecturerListProps {
 	queryResult: UseQueryResult<NormalizedLecturer[], Error>
 	lecturers: NormalizedLecturer[] | undefined
 	variant: 'personal' | 'faculty'
+	header?: React.ReactElement
 }
 
 export default function LecturerList({
 	queryResult,
 	lecturers,
-	variant
+	variant,
+	header
 }: LecturerListProps): React.JSX.Element {
 	const { t } = useTranslation('common')
 	const { isRefetchingByUser, refetchByUser } = useRefreshByUser(
@@ -60,6 +62,7 @@ export default function LecturerList({
 			data={lecturers}
 			keyExtractor={(item) => item.id}
 			contentContainerStyle={styles.loadedRows}
+			ListHeaderComponent={header}
 			showsVerticalScrollIndicator={false}
 			refreshControl={
 				<RefreshControl
