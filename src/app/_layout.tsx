@@ -14,11 +14,13 @@ import { getLocales } from 'expo-localization'
 import { useQuickActionRouting } from 'expo-quick-actions/router'
 import { Stack } from 'expo-router'
 import Head from 'expo-router/head'
+import * as ScreenOrientation from 'expo-screen-orientation'
 import * as WebBrowser from 'expo-web-browser'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppState, LogBox, Platform } from 'react-native'
+import DeviceInfo from 'react-native-device-info'
 import { configureReanimatedLogger } from 'react-native-reanimated'
 import { useCSSVariable } from 'uniwind'
 import { toColor } from '@/utils/uniwind-utils'
@@ -45,6 +47,7 @@ export const ErrorBoundary = CrashView
 
 function RootLayout(): React.JSX.Element {
 	const { t } = useTranslation(['navigation', 'common'])
+	const isTablet = DeviceInfo.isTablet()
 	const savedLanguage = usePreferencesStore((state) => state.language)
 	const presentationMode = usePresentationMode()
 	const smallSheetPresentationMode = usePresentationMode(true)
@@ -53,6 +56,21 @@ function RootLayout(): React.JSX.Element {
 	useQuickActionRouting()
 	useUniversalLinkHandler()
 	useAppIntentsHandler()
+
+	useEffect(() => {
+		if (Platform.OS === 'web') {
+			return
+		}
+
+		if (isTablet) {
+			void ScreenOrientation.unlockAsync()
+			return
+		}
+
+		void ScreenOrientation.lockAsync(
+			ScreenOrientation.OrientationLock.PORTRAIT_UP
+		)
+	}, [isTablet])
 
 	useEffect(() => {
 		const loadLanguage = async (): Promise<void> => {

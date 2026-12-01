@@ -12,7 +12,9 @@ export default {
 	updates: {
 		url: 'https://u.expo.dev/b0ef9e3f-3115-44b0-abc7-99dd75821353'
 	},
-	orientation: 'portrait',
+	// default = no native lock; phones are locked to portrait at runtime so
+	// tablets (and large foldables) can still rotate to landscape.
+	orientation: 'default',
 	githubUrl: 'https://github.com/neuland-ingolstadt/neuland.app-native/',
 	userInterfaceStyle: 'automatic',
 	ios: {
@@ -105,6 +107,12 @@ export default {
 	},
 	plugins: [
 		'expo-app-intents',
+		[
+			'expo-screen-orientation',
+			{
+				initialOrientation: 'DEFAULT'
+			}
+		],
 		[
 			'expo-build-properties',
 			{
