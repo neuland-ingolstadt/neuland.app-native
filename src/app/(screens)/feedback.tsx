@@ -1,7 +1,12 @@
 import { trackEvent } from '@aptabase/react-native'
 import { useMutation } from '@tanstack/react-query'
 import { selectionAsync } from 'expo-haptics'
-import { router, useLocalSearchParams, useNavigation } from 'expo-router'
+import {
+	Redirect,
+	router,
+	useLocalSearchParams,
+	useNavigation
+} from 'expo-router'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -32,12 +37,15 @@ import SurveyProgress from '@/components/Feedback/survey-progress'
 import Button from '@/components/Universal/button'
 import PlatformIcon from '@/components/Universal/icon'
 import { FEEDBACK_CAMPAIGN_ID } from '@/data/constants'
+import { useFeatureFlagEnabled } from '@/hooks/useFeatureFlag'
 import { useFeedbackPromptStore } from '@/hooks/useFeedbackPromptStore'
 import {
 	type ThemeColor,
 	usePreferencesStore
 } from '@/hooks/usePreferencesStore'
+import { FeatureFlagKeys } from '@/lib/feature-flags'
 import {
+	canAccessFeedbackSurvey,
 	createFeedbackId,
 	FEEDBACK_FEATURE_IDEAS,
 	FEEDBACK_REWARD_ACCENT,
@@ -74,6 +82,28 @@ function buildSteps(featureIdeas: readonly FeatureIdea[]): SurveyStep[] {
 }
 
 export default function Feedback(): React.JSX.Element {
+	const { enabled, isPending } = useFeatureFlagEnabled(
+		FeatureFlagKeys.feedbackPrompt
+	)
+	const accentUnlocked = usePreferencesStore((state) => state.accentUnlocked)
+
+	// Deeplinks must not bypass the home prompt gates.
+	if (accentUnlocked) {
+		return <Redirect href="/(tabs)" />
+	}
+
+	if (isPending) {
+		return <View testID="feedback-screen" className="flex-1 bg-background" />
+	}
+
+	if (!canAccessFeedbackSurvey(enabled, accentUnlocked)) {
+		return <Redirect href="/(tabs)" />
+	}
+
+	return <FeedbackContent />
+}
+
+function FeedbackContent(): React.JSX.Element {
 	const { t } = useTranslation('settings')
 	const navigation = useNavigation()
 	const markHandled = useFeedbackPromptStore((state) => state.markHandled)

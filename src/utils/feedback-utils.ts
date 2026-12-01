@@ -11,6 +11,14 @@ export type FeedbackFollowUp = 'improvements' | 'highlights'
 /** Accent unlocked by completing the feedback survey. */
 export const FEEDBACK_REWARD_ACCENT = 'orange' as const satisfies ThemeColor
 
+/** Route/prompt access: feature on and reward accent not yet unlocked. */
+export function canAccessFeedbackSurvey(
+	featureEnabled: boolean,
+	accentUnlocked: boolean
+): boolean {
+	return featureEnabled && !accentUnlocked
+}
+
 export const FEEDBACK_RATINGS: readonly FeedbackRating[] = [1, 2, 3, 4, 5]
 
 export const FEATURE_INTEREST_LEVELS: readonly FeatureInterest[] = [1, 2, 3, 4]
