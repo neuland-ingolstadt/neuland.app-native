@@ -21,7 +21,6 @@ import Collapsible from '@/components/Universal/collapsible'
 import PlatformIcon from '@/components/Universal/icon'
 import LoadingIndicator from '@/components/Universal/loading-indicator'
 import { useRefreshByUser } from '@/hooks'
-import { useTransparentHeaderPadding } from '@/hooks/useTransparentHeader'
 import type { LanguageKey } from '@/localization/i18n'
 import type {
 	Sports,
@@ -153,7 +152,6 @@ export default function ClSportsPage({
 	const { userCampus } = use(UserKindContext)
 	const navigation = useNavigation()
 	const textColor = toColor(useCSSVariable('--color-text'))
-	const headerPadding = useTransparentHeaderPadding()
 	const [selectedLocation, setSelectedLocation] =
 		useState<SportsCampusLabel>('Ingolstadt')
 	const [localSearch, setLocalSearch] = useState('')
@@ -222,10 +220,7 @@ export default function ClSportsPage({
 
 	return (
 		<ScrollView
-			contentContainerClassName="self-center justify-center pb-bottom-safe px-page w-full"
-			contentContainerStyle={{
-				paddingTop: headerPadding > 0 ? headerPadding + 12 : 12
-			}}
+			contentContainerClassName="self-center justify-center pt-3 pb-bottom-safe px-page w-full"
 			contentInsetAdjustmentBehavior="automatic"
 			onScroll={Animated.event(
 				[

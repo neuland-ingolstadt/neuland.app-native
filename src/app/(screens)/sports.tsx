@@ -4,9 +4,11 @@ import type React from 'react'
 import { useCallback } from 'react'
 import { View } from 'react-native'
 import ClSportsPage from '@/components/Events/cl-sports-page'
+import { useTransparentHeaderPadding } from '@/hooks/useTransparentHeader'
 import { loadUniversitySportsEvents, QUERY_KEYS } from '@/utils/events-utils'
 
 export default function SportsScreen(): React.JSX.Element {
+	const headerPadding = useTransparentHeaderPadding()
 	const { openEvent, id } = useLocalSearchParams<{
 		openEvent?: string
 		id?: string
@@ -34,7 +36,11 @@ export default function SportsScreen(): React.JSX.Element {
 	)
 
 	return (
-		<View testID="sports-screen" className="flex-1">
+		<View
+			testID="sports-screen"
+			className="flex-1"
+			style={{ paddingTop: headerPadding }}
+		>
 			<ClSportsPage sportsResult={sportsResult} />
 		</View>
 	)
