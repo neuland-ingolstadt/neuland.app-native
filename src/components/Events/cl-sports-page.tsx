@@ -175,6 +175,11 @@ export default function ClSportsPage({
 	const { t } = useTranslation('common')
 
 	useLayoutEffect(() => {
+		// Native search bar only — web uses a JS polyfill that tints text with headerTintColor.
+		if (Platform.OS === 'web') {
+			return
+		}
+
 		navigation.setOptions({
 			headerSearchBarOptions: {
 				placeholder: t('navigation.sports.search', {
