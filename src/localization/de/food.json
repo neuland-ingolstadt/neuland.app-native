@@ -55,7 +55,7 @@
 			"message": "Die Details zu diesem Gericht sind derzeit nicht verfügbar."
 		},
 		"footer": "Wir übernehmen keine Verantwortung für die Korrektheit der Daten. Bitte überprüfe die Richtigkeit der Daten mit dem jeweiligen Restaurant, bevor du etwas zu dir nimmst.",
-		"translated": "Dieses Gericht wurde automatisch übersetzt. ",
+		"translated": "Der Name dieses Gerichts wurde mit KI übersetzt. ",
 		"formlist": {
 			"prices": {
 				"title": "Preise",
