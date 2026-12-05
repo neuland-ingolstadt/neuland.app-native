@@ -21,7 +21,6 @@ import Collapsible from '@/components/Universal/collapsible'
 import PlatformIcon from '@/components/Universal/icon'
 import LoadingIndicator from '@/components/Universal/loading-indicator'
 import { useRefreshByUser } from '@/hooks'
-import type { LanguageKey } from '@/localization/i18n'
 import type {
 	Sports,
 	SportsCampusLabel,
@@ -29,8 +28,8 @@ import type {
 } from '@/types/university-sports'
 import {
 	CAMPUS_LABEL_TO_ENUM,
-	SPORTS_CAMPUS_LABELS,
-	sportsMatchesSearch
+	createSportsSearch,
+	SPORTS_CAMPUS_LABELS
 } from '@/types/university-sports'
 import { networkError } from '@/utils/api-utils'
 import type { GroupedSportsEvents } from '@/utils/events-utils'
@@ -41,11 +40,17 @@ import { EmptyEventsAnimation } from './empty-events-animation'
 interface SportsWeekdayProps {
 	title: Lowercase<WeekdayEnum>
 	data: Sports[]
+	forceExpanded: boolean
 }
 
-function SportsWeekday({ title, data }: SportsWeekdayProps): React.JSX.Element {
+function SportsWeekday({
+	title,
+	data,
+	forceExpanded
+}: SportsWeekdayProps): React.JSX.Element {
 	const { t } = useTranslation('common')
 	const [collapsed, setCollapsed] = useState(false)
+	const isCollapsed = collapsed && !forceExpanded
 
 	return (
 		<View className="mb-2.5">
@@ -62,23 +67,23 @@ function SportsWeekday({ title, data }: SportsWeekdayProps): React.JSX.Element {
 					</Text>
 					<PlatformIcon
 						ios={{
-							name: collapsed ? 'chevron.down' : 'chevron.up',
+							name: isCollapsed ? 'chevron.down' : 'chevron.up',
 							size: 13,
 							weight: 'semibold'
 						}}
 						android={{
-							name: collapsed ? 'expand_more' : 'expand_less',
+							name: isCollapsed ? 'expand_more' : 'expand_less',
 							size: 20
 						}}
 						web={{
-							name: collapsed ? 'ChevronDown' : 'ChevronUp',
+							name: isCollapsed ? 'ChevronDown' : 'ChevronUp',
 							size: 20
 						}}
 						style={{ alignSelf: 'flex-end', marginRight: 4 }}
 					/>
 				</View>
 			</Pressable>
-			<Collapsible collapsed={collapsed}>
+			<Collapsible collapsed={isCollapsed}>
 				<View className="rounded-md overflow-hidden">
 					{data.map((event) => (
 						<View key={event.id} className="mb-2">
@@ -93,15 +98,17 @@ function SportsWeekday({ title, data }: SportsWeekdayProps): React.JSX.Element {
 
 interface EventListProps {
 	data: GroupedSportsEvents
+	forceExpanded: boolean
 }
 
-function EventList({ data }: EventListProps): React.JSX.Element {
+function EventList({ data, forceExpanded }: EventListProps): React.JSX.Element {
 	return (
 		<View>
 			{data.map((section) => (
 				<SportsWeekday
 					title={section.title.toLowerCase() as Lowercase<WeekdayEnum>}
 					data={section.data}
+					forceExpanded={forceExpanded}
 					key={section.title}
 				/>
 			))}
@@ -165,7 +172,7 @@ export default function ClSportsPage({
 		}
 	}, [userCampus])
 
-	const { t, i18n } = useTranslation('common')
+	const { t } = useTranslation('common')
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
@@ -190,23 +197,42 @@ export default function ClSportsPage({
 		})
 	}, [navigation, t, textColor])
 
-	const sportsEvents = useMemo(() => {
+	const campusSports = useMemo(() => {
 		if (sportsResult.data == null) {
 			return []
 		}
 		const selectedCampus = CAMPUS_LABEL_TO_ENUM[selectedLocation]
-		const language = i18n.language as LanguageKey
+		return sportsResult.data.flatMap((section) =>
+			section.data.filter((event) => event.campus === selectedCampus)
+		)
+	}, [sportsResult.data, selectedLocation])
+
+	const searchSports = useMemo(
+		() => createSportsSearch(campusSports),
+		[campusSports]
+	)
+
+	const sportsEvents = useMemo(() => {
+		if (sportsResult.data == null) {
+			return []
+		}
+
+		const matches = searchSports(localSearch)
+		const matchedIds =
+			matches == null ? null : new Set(matches.map((event) => event.id))
+		const selectedCampus = CAMPUS_LABEL_TO_ENUM[selectedLocation]
+
 		return sportsResult.data
 			.map((section) => ({
 				...section,
 				data: section.data.filter(
 					(event) =>
 						event.campus === selectedCampus &&
-						sportsMatchesSearch(event, localSearch, language)
+						(matchedIds == null || matchedIds.has(event.id))
 				)
 			}))
 			.filter((section) => section.data.length > 0)
-	}, [sportsResult.data, selectedLocation, localSearch, i18n.language])
+	}, [sportsResult.data, selectedLocation, searchSports, localSearch])
 
 	const {
 		isRefetchingByUser: isRefetchingByUserSports,
@@ -287,7 +313,7 @@ export default function ClSportsPage({
 								}
 							/>
 						) : (
-							<EventList data={sportsEvents} />
+							<EventList data={sportsEvents} forceExpanded={hasSearchQuery} />
 						)}
 					</View>
 				</View>

@@ -1,10 +1,37 @@
 import type { components } from '@neuland-ingolstadt/backend-core-api'
+import Fuse, { type FuseOptionKeyObject } from 'fuse.js'
 import type { LanguageKey } from '@/localization/i18n'
 
 export type CampusEnum = components['schemas']['CampusEnum']
 export type Sports = components['schemas']['Sports']
 export type SportsCategoryEnum = components['schemas']['SportsCategoryEnum']
 export type WeekdayEnum = components['schemas']['WeekdayEnum']
+
+/** `ß` does not decompose under NFD; map it so `fussball` matches "Fußball". */
+export function normalizeSportsSearchText(value: string): string {
+	return value.replaceAll(/ß/giu, 'ss')
+}
+
+const SPORTS_SEARCH_KEY_NAMES = [
+	'contents.de.title',
+	'contents.en.title',
+	'location'
+] as const
+
+const SPORTS_SEARCH_KEYS: FuseOptionKeyObject<Sports>[] = [
+	{
+		name: 'contents.de.title',
+		getFn: (sport) => normalizeSportsSearchText(sport.contents.de?.title ?? '')
+	},
+	{
+		name: 'contents.en.title',
+		getFn: (sport) => normalizeSportsSearchText(sport.contents.en?.title ?? '')
+	},
+	{
+		name: 'location',
+		getFn: (sport) => normalizeSportsSearchText(sport.location)
+	}
+]
 
 const WEEKDAY_ORDER: WeekdayEnum[] = [
 	'MONDAY',
@@ -57,24 +84,35 @@ export function hasSportsDescription(sport: Sports): boolean {
 	)
 }
 
-/** Match title, location, or campus label against a free-text search query. */
-export function sportsMatchesSearch(
-	sport: Sports,
-	query: string,
-	language: LanguageKey
-): boolean {
-	const normalized = query.trim().toLowerCase()
-	if (normalized === '') {
-		return true
+/**
+ * Fuzzy search over sports titles (de + en) and location.
+ * Every word must match; each word may hit a different field.
+ * Returns matches ordered by relevance, or `null` when there is nothing to search.
+ */
+export function createSportsSearch(
+	sports: Sports[]
+): (query: string) => Sports[] | null {
+	const fuse = new Fuse(sports, {
+		keys: SPORTS_SEARCH_KEYS,
+		threshold: 0.3,
+		ignoreDiacritics: true
+	})
+
+	return (query) => {
+		const terms = normalizeSportsSearchText(query)
+			.trim()
+			.split(/\s+/)
+			.filter((term) => term !== '')
+		if (terms.length === 0) {
+			return null
+		}
+
+		return fuse
+			.search({
+				$and: terms.map((term) => ({
+					$or: SPORTS_SEARCH_KEY_NAMES.map((key) => ({ [key]: term }))
+				}))
+			})
+			.map((result) => result.item)
 	}
-
-	const title = sportsLocalizedTitle(sport, language).toLowerCase()
-	const location = sport.location.toLowerCase()
-	const campus = CAMPUS_ENUM_TO_LABEL[sport.campus].toLowerCase()
-
-	return (
-		title.includes(normalized) ||
-		location.includes(normalized) ||
-		campus.includes(normalized)
-	)
 }
