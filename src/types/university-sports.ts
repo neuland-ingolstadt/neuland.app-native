@@ -56,3 +56,25 @@ export function hasSportsDescription(sport: Sports): boolean {
 		(sport.contents.en.description ?? '') !== ''
 	)
 }
+
+/** Match title, location, or campus label against a free-text search query. */
+export function sportsMatchesSearch(
+	sport: Sports,
+	query: string,
+	language: LanguageKey
+): boolean {
+	const normalized = query.trim().toLowerCase()
+	if (normalized === '') {
+		return true
+	}
+
+	const title = sportsLocalizedTitle(sport, language).toLowerCase()
+	const location = sport.location.toLowerCase()
+	const campus = CAMPUS_ENUM_TO_LABEL[sport.campus].toLowerCase()
+
+	return (
+		title.includes(normalized) ||
+		location.includes(normalized) ||
+		campus.includes(normalized)
+	)
+}

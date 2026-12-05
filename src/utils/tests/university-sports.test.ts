@@ -4,6 +4,7 @@ import {
 	hasSportsDescription,
 	sportsLocalizedDescription,
 	sportsLocalizedTitle,
+	sportsMatchesSearch,
 	weekdaySortIndex
 } from '@/types/university-sports'
 
@@ -88,5 +89,16 @@ describe('university-sports', () => {
 		expect(
 			hasSportsDescription(sport({ deDescription: 'Hi', enDescription: null }))
 		).toBe(true)
+	})
+
+	it('sportsMatchesSearch - Should match empty query, title, location, and campus', () => {
+		const event = sport()
+		expect(sportsMatchesSearch(event, '', 'en')).toBe(true)
+		expect(sportsMatchesSearch(event, '  ', 'de')).toBe(true)
+		expect(sportsMatchesSearch(event, 'basket', 'en')).toBe(true)
+		expect(sportsMatchesSearch(event, 'Basketball DE', 'de')).toBe(true)
+		expect(sportsMatchesSearch(event, 'gym', 'en')).toBe(true)
+		expect(sportsMatchesSearch(event, 'ingolstadt', 'en')).toBe(true)
+		expect(sportsMatchesSearch(event, 'yoga', 'en')).toBe(false)
 	})
 })

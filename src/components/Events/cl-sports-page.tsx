@@ -1,7 +1,8 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { selectionAsync } from 'expo-haptics'
+import { useNavigation } from 'expo-router'
 import type React from 'react'
-import { use, useEffect, useMemo, useState } from 'react'
+import { use, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
 	Animated,
@@ -12,6 +13,7 @@ import {
 	Text,
 	View
 } from 'react-native'
+import { useCSSVariable } from 'uniwind'
 import { UserKindContext } from '@/components/contexts'
 import ErrorView from '@/components/Error/error-view'
 import SportsRow from '@/components/Rows/sports-row'
@@ -19,6 +21,8 @@ import Collapsible from '@/components/Universal/collapsible'
 import PlatformIcon from '@/components/Universal/icon'
 import LoadingIndicator from '@/components/Universal/loading-indicator'
 import { useRefreshByUser } from '@/hooks'
+import { useTransparentHeaderPadding } from '@/hooks/useTransparentHeader'
+import type { LanguageKey } from '@/localization/i18n'
 import type {
 	Sports,
 	SportsCampusLabel,
@@ -26,11 +30,13 @@ import type {
 } from '@/types/university-sports'
 import {
 	CAMPUS_LABEL_TO_ENUM,
-	SPORTS_CAMPUS_LABELS
+	SPORTS_CAMPUS_LABELS,
+	sportsMatchesSearch
 } from '@/types/university-sports'
 import { networkError } from '@/utils/api-utils'
 import type { GroupedSportsEvents } from '@/utils/events-utils'
 import { ServiceStatus } from '@/utils/gatus-status'
+import { toColor } from '@/utils/uniwind-utils'
 import { EmptyEventsAnimation } from './empty-events-animation'
 
 interface SportsWeekdayProps {
@@ -145,8 +151,12 @@ export default function ClSportsPage({
 	sportsResult: UseQueryResult<GroupedSportsEvents, Error>
 }): React.JSX.Element {
 	const { userCampus } = use(UserKindContext)
+	const navigation = useNavigation()
+	const textColor = toColor(useCSSVariable('--color-text'))
+	const headerPadding = useTransparentHeaderPadding()
 	const [selectedLocation, setSelectedLocation] =
 		useState<SportsCampusLabel>('Ingolstadt')
+	const [localSearch, setLocalSearch] = useState('')
 
 	useEffect(() => {
 		if (
@@ -157,20 +167,48 @@ export default function ClSportsPage({
 		}
 	}, [userCampus])
 
+	const { t, i18n } = useTranslation('common')
+
+	useLayoutEffect(() => {
+		navigation.setOptions({
+			headerSearchBarOptions: {
+				placeholder: t('navigation.sports.search', {
+					ns: 'navigation'
+				}),
+				...Platform.select({
+					android: {
+						headerIconColor: textColor,
+						hintTextColor: textColor,
+						textColor
+					}
+				}),
+				shouldShowHintSearchIcon: false,
+				hideWhenScrolling: false,
+				hideNavigationBar: false,
+				onChangeText: (event: { nativeEvent: { text: string } }) => {
+					setLocalSearch(event.nativeEvent.text)
+				}
+			}
+		})
+	}, [navigation, t, textColor])
+
 	const sportsEvents = useMemo(() => {
 		if (sportsResult.data == null) {
 			return []
 		}
 		const selectedCampus = CAMPUS_LABEL_TO_ENUM[selectedLocation]
+		const language = i18n.language as LanguageKey
 		return sportsResult.data
 			.map((section) => ({
 				...section,
-				data: section.data.filter((event) => event.campus === selectedCampus)
+				data: section.data.filter(
+					(event) =>
+						event.campus === selectedCampus &&
+						sportsMatchesSearch(event, localSearch, language)
+				)
 			}))
 			.filter((section) => section.data.length > 0)
-	}, [sportsResult.data, selectedLocation])
-
-	const { t } = useTranslation('common')
+	}, [sportsResult.data, selectedLocation, localSearch, i18n.language])
 
 	const {
 		isRefetchingByUser: isRefetchingByUserSports,
@@ -178,9 +216,17 @@ export default function ClSportsPage({
 	} = useRefreshByUser(sportsResult.refetch)
 	const scrollY = new Animated.Value(0)
 
+	const hasSearchQuery = localSearch.trim() !== ''
+	const showEmptyResults =
+		sportsResult.data != null && sportsEvents.length === 0
+
 	return (
 		<ScrollView
 			contentContainerClassName="self-center justify-center pb-bottom-safe px-page w-full"
+			contentContainerStyle={{
+				paddingTop: headerPadding > 0 ? headerPadding + 12 : 12
+			}}
+			contentInsetAdjustmentBehavior="automatic"
 			onScroll={Animated.event(
 				[
 					{
@@ -232,13 +278,21 @@ export default function ClSportsPage({
 						))}
 					</View>
 					<View className="rounded-md">
-						{sportsResult.data != null ? (
-							<EventList data={sportsEvents} />
-						) : (
+						{showEmptyResults ? (
 							<EmptyEventsAnimation
-								title={t('pages.clEvents.sports.noEvents.title')}
-								subtitle={t('pages.clEvents.sports.noEvents.subtitle')}
+								title={
+									hasSearchQuery
+										? t('pages.clEvents.sports.noResults.title')
+										: t('pages.clEvents.sports.noEvents.title')
+								}
+								subtitle={
+									hasSearchQuery
+										? t('pages.clEvents.sports.noResults.subtitle')
+										: t('pages.clEvents.sports.noEvents.subtitle')
+								}
 							/>
+						) : (
+							<EventList data={sportsEvents} />
 						)}
 					</View>
 				</View>

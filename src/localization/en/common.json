@@ -411,6 +411,10 @@
 				"noEvents": {
 					"title": "No sports events found",
 					"subtitle": "Check back later."
+				},
+				"noResults": {
+					"title": "No sports found",
+					"subtitle": "No sports match your search."
 				}
 			},
 			"clubs": {
