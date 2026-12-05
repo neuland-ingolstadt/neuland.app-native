@@ -39,7 +39,7 @@ export default function SportsScreen(): React.JSX.Element {
 		<View
 			testID="sports-screen"
 			className="flex-1"
-			style={{ paddingTop: headerPadding + 12 }}
+			style={{ paddingTop: headerPadding }}
 		>
 			<ClSportsPage sportsResult={sportsResult} />
 		</View>

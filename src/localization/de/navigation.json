@@ -48,7 +48,10 @@
 		"license": "Lizenz",
 		"login": "Anmelden",
 		"legal": "Rechtliches",
-		"sports": "Hochschulsport",
+		"sports": {
+			"title": "Hochschulsport",
+			"search": "Suche Sportangebote"
+		},
 		"roomReport": "Problem mit einem Raum melden",
 		"feedback": "Feedback",
 		"clEvents": "Campus Life Events",

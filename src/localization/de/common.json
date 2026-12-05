@@ -411,6 +411,10 @@
 				"noEvents": {
 					"title": "Keine Sportveranstaltungen",
 					"subtitle": "Bitte versuche es später erneut."
+				},
+				"noResults": {
+					"title": "Keine Sportangebote gefunden",
+					"subtitle": "Keine Sportangebote passen zu deiner Suche."
 				}
 			},
 			"clubs": {
