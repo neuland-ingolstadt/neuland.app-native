@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { router, useNavigation } from 'expo-router'
-import Fuse from 'fuse.js'
-import React, { useEffect, useLayoutEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
 	AppState,
@@ -30,6 +29,7 @@ import {
 } from '@/utils/api-utils'
 import { ServiceStatus } from '@/utils/gatus-status'
 import { loadGradeAverage, loadGrades } from '@/utils/grades-utils'
+import { createFuzzySearch } from '@/utils/search-utils'
 import { LoadingState } from '@/utils/ui-utils'
 import { toColor } from '@/utils/uniwind-utils'
 
@@ -37,11 +37,9 @@ function getGradeKey(grade: Grade): string {
 	return `${grade.stg}-${grade.kztn}-${grade.pon}`
 }
 
-const fuseOptions = {
-	keys: ['titel'],
-	threshold: 0.3,
-	ignoreLocation: true
-}
+const GRADE_SEARCH_KEYS = [
+	{ name: 'titel', get: (grade: Grade) => grade.titel }
+]
 
 export default function GradesSCreen(): React.JSX.Element {
 	const { t } = useTranslation('settings')
@@ -162,20 +160,23 @@ export default function GradesSCreen(): React.JSX.Element {
 		}
 	}, [])
 
-	const filteredGrades = React.useMemo(() => {
-		if (!grades) return null
-		if (localSearch === '') {
-			return grades
-		}
+	const searchFinishedGrades = useMemo(
+		() => createFuzzySearch(grades?.finished ?? [], GRADE_SEARCH_KEYS),
+		[grades?.finished]
+	)
+	const searchMissingGrades = useMemo(
+		() => createFuzzySearch(grades?.missing ?? [], GRADE_SEARCH_KEYS),
+		[grades?.missing]
+	)
 
-		const finishedFuse = new Fuse(grades.finished, fuseOptions)
-		const missingFuse = new Fuse(grades.missing, fuseOptions)
+	const filteredGrades = useMemo(() => {
+		if (!grades) return null
 
 		return {
-			finished: finishedFuse.search(localSearch).map((result) => result.item),
-			missing: missingFuse.search(localSearch).map((result) => result.item)
+			finished: searchFinishedGrades(localSearch) ?? grades.finished,
+			missing: searchMissingGrades(localSearch) ?? grades.missing
 		}
-	}, [grades, localSearch])
+	}, [grades, localSearch, searchFinishedGrades, searchMissingGrades])
 
 	return (
 		<ScrollView

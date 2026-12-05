@@ -2,7 +2,7 @@ import { FlashList } from '@shopify/flash-list'
 import { selectionAsync } from 'expo-haptics'
 import { useNavigation } from 'expo-router'
 import type React from 'react'
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
@@ -13,11 +13,14 @@ import flapMap from '@/data/mensa-flags.json'
 import { useFoodFilterStore } from '@/hooks/useFoodFilterStore'
 import type { LanguageKey } from '@/localization/i18n'
 import { lightTheme } from '@/styles/themes'
+import { createFuzzySearch } from '@/utils/search-utils'
 import { toColor } from '@/utils/uniwind-utils'
 
 interface PickerItem {
 	key: string
 	title: string
+	titleDe: string
+	titleEn: string
 }
 
 interface ItemsPickerScreenProps {
@@ -37,18 +40,33 @@ const ItemsPickerScreen = ({
 	const { t, i18n } = useTranslation('food')
 	const [searchQuery, setSearchQuery] = useState<string>('')
 
-	let filteredEntries: PickerItem[] = Object.entries(data)
-		.filter(([key]) => key !== '_source')
-		.map(([key, value]) => ({
-			key,
-			title: value[i18n.language as LanguageKey]
-		}))
+	const pickerItems = useMemo(
+		() =>
+			Object.entries(data)
+				.filter(([key]) => key !== '_source')
+				.map(([key, value]) => ({
+					key,
+					title: value[i18n.language as LanguageKey],
+					titleDe: value.de,
+					titleEn: value.en
+				})),
+		[data, i18n.language]
+	)
 
-	if (searchQuery) {
-		filteredEntries = filteredEntries.filter((item) =>
-			item.title.toLowerCase().includes(searchQuery.toLowerCase())
-		)
-	}
+	const searchItems = useMemo(
+		() =>
+			createFuzzySearch(pickerItems, [
+				{ name: 'titleDe', get: (item) => item.titleDe },
+				{ name: 'titleEn', get: (item) => item.titleEn }
+			]),
+		[pickerItems]
+	)
+
+	const filteredEntries = useMemo(() => {
+		const matches = searchItems(searchQuery)
+		const entries = matches ?? pickerItems
+		return [...entries].sort((a, b) => a.title.localeCompare(b.title))
+	}, [searchItems, searchQuery, pickerItems])
 
 	const preferencesSelection = useFoodFilterStore(
 		(state) => state.preferencesSelection
@@ -62,8 +80,6 @@ const ItemsPickerScreen = ({
 	const toggleSelectedAllergens = useFoodFilterStore(
 		(state) => state.toggleSelectedAllergens
 	)
-
-	filteredEntries.sort((a, b) => a.title.localeCompare(b.title))
 
 	const navigation = useNavigation()
 
