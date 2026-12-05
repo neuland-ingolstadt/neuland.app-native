@@ -95,7 +95,8 @@ export function createSportsSearch(
 	const fuse = new Fuse(sports, {
 		keys: SPORTS_SEARCH_KEYS,
 		threshold: 0.3,
-		ignoreDiacritics: true
+		ignoreDiacritics: true,
+		ignoreLocation: true
 	})
 
 	return (query) => {
