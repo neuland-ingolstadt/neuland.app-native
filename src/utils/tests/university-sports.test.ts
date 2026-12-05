@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'bun:test'
 import type { Sports } from '@/types/university-sports'
 import {
+	createSportsSearch,
 	hasSportsDescription,
+	normalizeSportsSearchText,
 	sportsLocalizedDescription,
 	sportsLocalizedTitle,
 	weekdaySortIndex
 } from '@/types/university-sports'
 
 const sport = (overrides?: {
+	id?: number
 	deTitle?: string
 	enTitle?: string
+	location?: string
+	campus?: Sports['campus']
 	deDescription?: string | null
 	enDescription?: string | null
 }): Sports => ({
-	id: 1,
+	id: overrides?.id ?? 1,
 	weekday: 'MONDAY',
-	campus: 'INGOLSTADT',
-	location: 'Gym',
+	campus: overrides?.campus ?? 'INGOLSTADT',
+	location: overrides?.location ?? 'Gym',
 	startTime: '18:00:00Z',
 	endTime: null,
 	requiresRegistration: false,
@@ -88,5 +93,77 @@ describe('university-sports', () => {
 		expect(
 			hasSportsDescription(sport({ deDescription: 'Hi', enDescription: null }))
 		).toBe(true)
+	})
+
+	it('normalizeSportsSearchText - Should map ß to ss', () => {
+		expect(normalizeSportsSearchText('Fußball')).toBe('Fussball')
+		expect(normalizeSportsSearchText('Münchener Straße')).toBe(
+			'Münchener Strasse'
+		)
+		expect(normalizeSportsSearchText('ßẞ')).toBe('ssss')
+	})
+})
+
+describe('createSportsSearch', () => {
+	const football = sport({
+		id: 1,
+		deTitle: 'Fußball',
+		enTitle: 'Soccer',
+		location: 'TSV Sportpark'
+	})
+	const dance = sport({
+		id: 2,
+		deTitle: 'Tanz',
+		enTitle: 'Dance',
+		location: 'Münchener Straße 15'
+	})
+	const yoga = sport({
+		id: 3,
+		deTitle: 'Yoga',
+		enTitle: 'Yoga',
+		location: 'Gym',
+		campus: 'NEUBURG'
+	})
+	const search = createSportsSearch([football, dance, yoga])
+	const ids = (query: string) => search(query)?.map((item) => item.id) ?? []
+
+	it('Should return null without a search term', () => {
+		expect(search('')).toBeNull()
+		expect(search('   ')).toBeNull()
+	})
+
+	it('Should match titles and locations', () => {
+		expect(ids('basket')).toEqual([])
+		expect(ids('Soccer')).toEqual([1])
+		expect(ids('Tanz')).toEqual([2])
+		expect(ids('Sportpark')).toEqual([1])
+	})
+
+	it('Should ignore diacritics in titles and locations', () => {
+		expect(ids('munchener')).toEqual([2])
+		expect(ids('strasse')).toEqual([2])
+	})
+
+	it('Should map ß so ascii queries find German titles and streets', () => {
+		expect(ids('fussball')).toEqual([1])
+		expect(ids('fußball')).toEqual([1])
+		expect(ids('strasse')).toEqual([2])
+	})
+
+	it('Should require every word and allow terms across fields', () => {
+		expect(ids('fußball tsv')).toEqual([1])
+		expect(ids('fussball tsv')).toEqual([1])
+		expect(ids('fußball yoga')).toEqual([])
+	})
+
+	it('Should match either language title', () => {
+		expect(ids('Soccer')).toEqual([1])
+		expect(ids('Fußball')).toEqual([1])
+	})
+
+	it('Should not match campus labels', () => {
+		expect(ids('ingolstadt')).toEqual([])
+		expect(ids('neuburg')).toEqual([])
+		expect(ids('stadt')).toEqual([])
 	})
 })

@@ -354,7 +354,7 @@ function RootLayout(): React.JSX.Element {
 				<Stack.Screen
 					name="(screens)/sports"
 					options={{
-						title: t('navigation.sports'),
+						title: t('navigation.sports.title'),
 						...transparentHeaderStyle
 					}}
 				/>

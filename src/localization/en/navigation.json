@@ -48,7 +48,10 @@
 		"license": "License",
 		"login": "Sign in",
 		"dashboard": "Neuland Next",
-		"sports": "University Sports",
+		"sports": {
+			"title": "University Sports",
+			"search": "Search sports"
+		},
 		"roomReport": "Report Room Issue",
 		"feedback": "Feedback",
 		"clEvents": "Campus Life Events",

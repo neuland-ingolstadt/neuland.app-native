@@ -1,7 +1,8 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { selectionAsync } from 'expo-haptics'
+import { useNavigation } from 'expo-router'
 import type React from 'react'
-import { use, useEffect, useMemo, useState } from 'react'
+import { use, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
 	Animated,
@@ -12,6 +13,7 @@ import {
 	Text,
 	View
 } from 'react-native'
+import { useCSSVariable } from 'uniwind'
 import { UserKindContext } from '@/components/contexts'
 import ErrorView from '@/components/Error/error-view'
 import SportsRow from '@/components/Rows/sports-row'
@@ -26,21 +28,29 @@ import type {
 } from '@/types/university-sports'
 import {
 	CAMPUS_LABEL_TO_ENUM,
+	createSportsSearch,
 	SPORTS_CAMPUS_LABELS
 } from '@/types/university-sports'
 import { networkError } from '@/utils/api-utils'
 import type { GroupedSportsEvents } from '@/utils/events-utils'
 import { ServiceStatus } from '@/utils/gatus-status'
+import { toColor } from '@/utils/uniwind-utils'
 import { EmptyEventsAnimation } from './empty-events-animation'
 
 interface SportsWeekdayProps {
 	title: Lowercase<WeekdayEnum>
 	data: Sports[]
+	forceExpanded: boolean
 }
 
-function SportsWeekday({ title, data }: SportsWeekdayProps): React.JSX.Element {
+function SportsWeekday({
+	title,
+	data,
+	forceExpanded
+}: SportsWeekdayProps): React.JSX.Element {
 	const { t } = useTranslation('common')
 	const [collapsed, setCollapsed] = useState(false)
+	const isCollapsed = collapsed && !forceExpanded
 
 	return (
 		<View className="mb-2.5">
@@ -57,23 +67,23 @@ function SportsWeekday({ title, data }: SportsWeekdayProps): React.JSX.Element {
 					</Text>
 					<PlatformIcon
 						ios={{
-							name: collapsed ? 'chevron.down' : 'chevron.up',
+							name: isCollapsed ? 'chevron.down' : 'chevron.up',
 							size: 13,
 							weight: 'semibold'
 						}}
 						android={{
-							name: collapsed ? 'expand_more' : 'expand_less',
+							name: isCollapsed ? 'expand_more' : 'expand_less',
 							size: 20
 						}}
 						web={{
-							name: collapsed ? 'ChevronDown' : 'ChevronUp',
+							name: isCollapsed ? 'ChevronDown' : 'ChevronUp',
 							size: 20
 						}}
 						style={{ alignSelf: 'flex-end', marginRight: 4 }}
 					/>
 				</View>
 			</Pressable>
-			<Collapsible collapsed={collapsed}>
+			<Collapsible collapsed={isCollapsed}>
 				<View className="rounded-md overflow-hidden">
 					{data.map((event) => (
 						<View key={event.id} className="mb-2">
@@ -88,15 +98,17 @@ function SportsWeekday({ title, data }: SportsWeekdayProps): React.JSX.Element {
 
 interface EventListProps {
 	data: GroupedSportsEvents
+	forceExpanded: boolean
 }
 
-function EventList({ data }: EventListProps): React.JSX.Element {
+function EventList({ data, forceExpanded }: EventListProps): React.JSX.Element {
 	return (
 		<View>
 			{data.map((section) => (
 				<SportsWeekday
 					title={section.title.toLowerCase() as Lowercase<WeekdayEnum>}
 					data={section.data}
+					forceExpanded={forceExpanded}
 					key={section.title}
 				/>
 			))}
@@ -145,8 +157,11 @@ export default function ClSportsPage({
 	sportsResult: UseQueryResult<GroupedSportsEvents, Error>
 }): React.JSX.Element {
 	const { userCampus } = use(UserKindContext)
+	const navigation = useNavigation()
+	const textColor = toColor(useCSSVariable('--color-text'))
 	const [selectedLocation, setSelectedLocation] =
 		useState<SportsCampusLabel>('Ingolstadt')
+	const [localSearch, setLocalSearch] = useState('')
 
 	useEffect(() => {
 		if (
@@ -157,20 +172,67 @@ export default function ClSportsPage({
 		}
 	}, [userCampus])
 
-	const sportsEvents = useMemo(() => {
+	const { t } = useTranslation('common')
+
+	useLayoutEffect(() => {
+		navigation.setOptions({
+			headerSearchBarOptions: {
+				placeholder: t('navigation.sports.search', {
+					ns: 'navigation'
+				}),
+				...Platform.select({
+					android: {
+						headerIconColor: textColor,
+						hintTextColor: textColor,
+						textColor
+					}
+				}),
+				shouldShowHintSearchIcon: false,
+				hideWhenScrolling: false,
+				hideNavigationBar: false,
+				onChangeText: (event: { nativeEvent: { text: string } }) => {
+					setLocalSearch(event.nativeEvent.text)
+				}
+			}
+		})
+	}, [navigation, t, textColor])
+
+	const campusSports = useMemo(() => {
 		if (sportsResult.data == null) {
 			return []
 		}
 		const selectedCampus = CAMPUS_LABEL_TO_ENUM[selectedLocation]
+		return sportsResult.data.flatMap((section) =>
+			section.data.filter((event) => event.campus === selectedCampus)
+		)
+	}, [sportsResult.data, selectedLocation])
+
+	const searchSports = useMemo(
+		() => createSportsSearch(campusSports),
+		[campusSports]
+	)
+
+	const sportsEvents = useMemo(() => {
+		if (sportsResult.data == null) {
+			return []
+		}
+
+		const matches = searchSports(localSearch)
+		const matchedIds =
+			matches == null ? null : new Set(matches.map((event) => event.id))
+		const selectedCampus = CAMPUS_LABEL_TO_ENUM[selectedLocation]
+
 		return sportsResult.data
 			.map((section) => ({
 				...section,
-				data: section.data.filter((event) => event.campus === selectedCampus)
+				data: section.data.filter(
+					(event) =>
+						event.campus === selectedCampus &&
+						(matchedIds == null || matchedIds.has(event.id))
+				)
 			}))
 			.filter((section) => section.data.length > 0)
-	}, [sportsResult.data, selectedLocation])
-
-	const { t } = useTranslation('common')
+	}, [sportsResult.data, selectedLocation, searchSports, localSearch])
 
 	const {
 		isRefetchingByUser: isRefetchingByUserSports,
@@ -178,9 +240,14 @@ export default function ClSportsPage({
 	} = useRefreshByUser(sportsResult.refetch)
 	const scrollY = new Animated.Value(0)
 
+	const hasSearchQuery = localSearch.trim() !== ''
+	const showEmptyResults =
+		sportsResult.data != null && sportsEvents.length === 0
+
 	return (
 		<ScrollView
-			contentContainerClassName="self-center justify-center pb-bottom-safe px-page w-full"
+			contentContainerClassName="self-center justify-center pt-3 pb-bottom-safe px-page w-full"
+			contentInsetAdjustmentBehavior="automatic"
 			onScroll={Animated.event(
 				[
 					{
@@ -232,13 +299,21 @@ export default function ClSportsPage({
 						))}
 					</View>
 					<View className="rounded-md">
-						{sportsResult.data != null ? (
-							<EventList data={sportsEvents} />
-						) : (
+						{showEmptyResults ? (
 							<EmptyEventsAnimation
-								title={t('pages.clEvents.sports.noEvents.title')}
-								subtitle={t('pages.clEvents.sports.noEvents.subtitle')}
+								title={
+									hasSearchQuery
+										? t('pages.clEvents.sports.noResults.title')
+										: t('pages.clEvents.sports.noEvents.title')
+								}
+								subtitle={
+									hasSearchQuery
+										? t('pages.clEvents.sports.noResults.subtitle')
+										: t('pages.clEvents.sports.noEvents.subtitle')
+								}
 							/>
+						) : (
+							<EventList data={sportsEvents} forceExpanded={hasSearchQuery} />
 						)}
 					</View>
 				</View>
