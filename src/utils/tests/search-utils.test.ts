@@ -26,6 +26,12 @@ const samples: Sample[] = [
 		titleDe: 'Yoga',
 		titleEn: 'Yoga',
 		location: 'Gym'
+	},
+	{
+		id: '4',
+		titleDe: 'Grund- und Mittelschule an der Pestalozzistraße',
+		titleEn: 'Primary and middle school on Pestalozzistraße',
+		location: 'Ingolstadt'
 	}
 ]
 
@@ -58,12 +64,12 @@ describe('createFuzzySearch', () => {
 	it('Should ignore diacritics and map ß', () => {
 		expect(ids('fussball')).toEqual(['1'])
 		expect(ids('munchener')).toEqual(['2'])
-		expect(ids('strasse')).toEqual(['2'])
+		expect(ids('strasse')).toEqual(['4', '2'])
 	})
 
 	it('Should match regardless of character position', () => {
-		expect(ids('Informatiker')).toEqual(['2'])
-		expect(ids('Soccer')).toEqual(['1'])
+		// Far enough into the string that Fuse's location penalty would miss it.
+		expect(ids('pestalozzi')).toEqual(['4'])
 	})
 
 	it('Should honor a custom getTerms tokenizer', () => {
@@ -82,11 +88,12 @@ describe('createFuzzySearch', () => {
 	})
 
 	it('Should honor a custom threshold', () => {
-		const strict = createFuzzySearch(
-			samples,
-			[{ name: 'titleEn', get: (item) => item.titleEn }],
-			{ threshold: 0.1 }
-		)
-		expect(strict('Soccer')?.map((item) => item.id)).toEqual(['1'])
+		const keys = [{ name: 'titleEn', get: (item: Sample) => item.titleEn }]
+		const defaultSearch = createFuzzySearch(samples, keys)
+		const strict = createFuzzySearch(samples, keys, { threshold: 0.1 })
+
+		// One-letter typo: matches at default 0.3, rejected at 0.1.
+		expect(defaultSearch('socer')?.map((item) => item.id)).toEqual(['1'])
+		expect(strict('socer')).toEqual([])
 	})
 })

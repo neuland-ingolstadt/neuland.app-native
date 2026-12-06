@@ -72,30 +72,26 @@ const SearchResults = ({
 
 	const searchRooms = useMemo(
 		() =>
-			createFuzzySearch<Feature>(
-				allRooms.features,
-				[
-					{
-						name: 'raum',
-						get: (feature) => feature.properties?.Raum as string | undefined
-					},
-					{
-						name: 'funktion_de',
-						get: (feature) =>
-							feature.properties?.Funktion_de as string | undefined
-					},
-					{
-						name: 'funktion_en',
-						get: (feature) =>
-							feature.properties?.Funktion_en as string | undefined
-					},
-					{
-						name: 'gebaeude',
-						get: (feature) => feature.properties?.Gebaeude as string | undefined
-					}
-				],
-				{ threshold: 0.4 }
-			),
+			createFuzzySearch<Feature>(allRooms.features, [
+				{
+					name: 'raum',
+					get: (feature) => feature.properties?.Raum as string | undefined
+				},
+				{
+					name: 'funktion_de',
+					get: (feature) =>
+						feature.properties?.Funktion_de as string | undefined
+				},
+				{
+					name: 'funktion_en',
+					get: (feature) =>
+						feature.properties?.Funktion_en as string | undefined
+				},
+				{
+					name: 'gebaeude',
+					get: (feature) => feature.properties?.Gebaeude as string | undefined
+				}
+			]),
 		[allRooms.features]
 	)
 
