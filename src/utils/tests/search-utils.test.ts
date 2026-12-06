@@ -30,7 +30,7 @@ const samples: Sample[] = [
 	{
 		id: '4',
 		titleDe: 'Grund- und Mittelschule an der Pestalozzistraße',
-		titleEn: 'Primary and middle school on Pestalozzistraße',
+		titleEn: 'Primary and middle school on the Pestalozzistraße',
 		location: 'Ingolstadt'
 	}
 ]
