@@ -1,6 +1,5 @@
 import { trackEvent } from '@aptabase/react-native'
-import Fuse from 'fuse.js'
-import type { FeatureCollection } from 'geojson'
+import type { Feature, FeatureCollection } from 'geojson'
 import type React from 'react'
 import { memo, use, useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +9,7 @@ import { MapContext } from '@/contexts/map'
 import { usePreferencesStore } from '@/hooks/usePreferencesStore'
 import { useSessionStore } from '@/hooks/useSessionStore'
 import type { SearchResult, SelectMapElement } from '@/types/map'
+import { createFuzzySearch } from '@/utils/search-utils'
 import ResultRow from './search-result-row'
 
 interface SearchResultsProps {
@@ -70,33 +70,50 @@ const SearchResults = ({
 		unlockedAppIcons
 	])
 
-	const fuse = useMemo(
+	const searchRooms = useMemo(
 		() =>
-			new Fuse(allRooms.features, {
-				keys: [
-					'properties.Raum',
-					i18n.language === 'de'
-						? 'properties.Funktion_de'
-						: 'properties.Funktion_en',
-					'properties.Gebaeude'
-				],
-				threshold: 0.4,
-				useExtendedSearch: true
-			}),
-		[allRooms.features, i18n.language]
+			createFuzzySearch<Feature>(allRooms.features, [
+				{
+					name: 'raum',
+					get: (feature) => feature.properties?.Raum as string | undefined
+				},
+				{
+					name: 'funktion_de',
+					get: (feature) =>
+						feature.properties?.Funktion_de as string | undefined
+				},
+				{
+					name: 'funktion_en',
+					get: (feature) =>
+						feature.properties?.Funktion_en as string | undefined
+				},
+				{
+					name: 'gebaeude',
+					get: (feature) => feature.properties?.Gebaeude as string | undefined
+				}
+			]),
+		[allRooms.features]
 	)
 
 	const [searchResultsExact, searchResultsFuzzy] = useMemo(() => {
-		const results = fuse.search(searchQuery.trim().toUpperCase())
-		const roomResults = results.map((result) => {
-			const room = result.item.properties?.Raum as string | undefined
+		const matches = searchRooms(searchQuery)
+		if (matches == null) {
+			return [[], []]
+		}
+
+		const roomResults = matches.map((feature) => {
+			const room = feature.properties?.Raum as string | undefined
+			const subtitle =
+				i18n.language === 'de'
+					? (feature.properties?.Funktion_de as string | undefined)
+					: (feature.properties?.Funktion_en as string | undefined)
 			return {
 				title: room as string,
-				subtitle: result.item.properties?.Funktion_en as string,
+				subtitle: subtitle as string,
 				isExactMatch: Boolean(
 					room?.toUpperCase().includes(searchQuery.toUpperCase())
 				),
-				item: result.item
+				item: feature
 			}
 		})
 
@@ -104,7 +121,7 @@ const SearchResults = ({
 		const fuzzyMatches = roomResults.filter((result) => !result.isExactMatch)
 
 		return [exactMatches, fuzzyMatches]
-	}, [fuse, searchQuery])
+	}, [searchRooms, searchQuery, i18n.language])
 
 	const addToSearchHistory = useCallback(
 		(newHistory: SearchResult): void => {

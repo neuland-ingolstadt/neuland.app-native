@@ -1,12 +1,10 @@
-import Fuse from 'fuse.js'
 import type { Lecturers, Organisation } from '@/types/thi-api'
 import type { NormalizedLecturer } from '@/types/utils'
+import { createFuzzySearch } from '@/utils/search-utils'
 
 /** Lecturer directory data changes rarely; pull-to-refresh still forces a refetch. */
 export const LECTURER_STALE_TIME_MS = 1000 * 60 * 60 * 12 // 12 hours
 export const LECTURER_GC_TIME_MS = 1000 * 60 * 60 * 24 * 7 // 7 days
-
-const LECTURER_SEARCH_KEYS = ['name', 'vorname', 'tel_dienst', 'raum']
 
 /** Titles that also count without a period, as in "Prof Müller". */
 const STANDALONE_TITLES = new Set([
@@ -298,24 +296,16 @@ export function getLecturerSearchTerms(query: string): string[] {
 export function createLecturerSearch(
 	lecturers: NormalizedLecturer[]
 ): (query: string) => NormalizedLecturer[] | null {
-	const fuse = new Fuse(lecturers, {
-		keys: LECTURER_SEARCH_KEYS,
-		threshold: 0.3,
-		ignoreDiacritics: true
-	})
-
-	return (query) => {
-		const terms = getLecturerSearchTerms(query)
-		if (terms.length === 0) return null
-
-		return fuse
-			.search({
-				$and: terms.map((term) => ({
-					$or: LECTURER_SEARCH_KEYS.map((key) => ({ [key]: term }))
-				}))
-			})
-			.map((result) => result.item)
-	}
+	return createFuzzySearch(
+		lecturers,
+		[
+			{ name: 'name', get: (lecturer) => lecturer.name },
+			{ name: 'vorname', get: (lecturer) => lecturer.vorname },
+			{ name: 'tel_dienst', get: (lecturer) => lecturer.tel_dienst },
+			{ name: 'raum', get: (lecturer) => lecturer.raum }
+		],
+		{ getTerms: getLecturerSearchTerms }
+	)
 }
 
 /** Organisations occurring in the list, the one with the most entries first. */

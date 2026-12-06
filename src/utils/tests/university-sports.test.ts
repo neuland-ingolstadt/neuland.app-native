@@ -3,11 +3,11 @@ import type { Sports } from '@/types/university-sports'
 import {
 	createSportsSearch,
 	hasSportsDescription,
-	normalizeSportsSearchText,
 	sportsLocalizedDescription,
 	sportsLocalizedTitle,
 	weekdaySortIndex
 } from '@/types/university-sports'
+import { normalizeSearchText } from '@/utils/search-utils'
 
 const sport = (overrides?: {
 	id?: number
@@ -95,12 +95,10 @@ describe('university-sports', () => {
 		).toBe(true)
 	})
 
-	it('normalizeSportsSearchText - Should map ß to ss', () => {
-		expect(normalizeSportsSearchText('Fußball')).toBe('Fussball')
-		expect(normalizeSportsSearchText('Münchener Straße')).toBe(
-			'Münchener Strasse'
-		)
-		expect(normalizeSportsSearchText('ßẞ')).toBe('ssss')
+	it('normalizeSearchText - Should map ß to ss for sports queries', () => {
+		expect(normalizeSearchText('Fußball')).toBe('Fussball')
+		expect(normalizeSearchText('Münchener Straße')).toBe('Münchener Strasse')
+		expect(normalizeSearchText('ßẞ')).toBe('ssss')
 	})
 })
 
