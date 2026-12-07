@@ -55,7 +55,7 @@ export default function Licenses(): React.JSX.Element {
 		...licensesStaticFiltered
 	}
 
-	const searchLower = localSearch.toLowerCase()
+	const searchLower = localSearch.trim().toLowerCase()
 	const licensesList = Object.entries(licensesCombined)
 		.sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
 		.reduce<
@@ -64,7 +64,7 @@ export default function Licenses(): React.JSX.Element {
 				onPress: () => void
 			}[]
 		>((items, [key, value]: [string, LicenseEntry]) => {
-			if (localSearch !== '' && !key.toLowerCase().includes(searchLower)) {
+			if (searchLower !== '' && !key.toLowerCase().includes(searchLower)) {
 				return items
 			}
 
