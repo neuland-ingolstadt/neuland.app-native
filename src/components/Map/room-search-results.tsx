@@ -50,6 +50,7 @@ export function RoomSearchResults({
 					) : isError || filterError ? (
 						<ErrorView
 							title={error?.message ?? t('error.title')}
+							statusServices={ServiceStatus.Thi}
 							onButtonPress={() => {
 								void refetchByUser()
 							}}

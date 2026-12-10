@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Linking, Platform, ScrollView, Text, View } from 'react-native'
 import { useCSSVariable, useResolveClassNames } from 'uniwind'
 import ErrorView from '@/components/Error/error-view'
+import ServiceErrorText from '@/components/Error/service-error-text'
 import CLEventRow from '@/components/Rows/event-row'
 import FormList from '@/components/Universal/form-list'
 import { linkIcon } from '@/components/Universal/icon'
@@ -25,6 +26,7 @@ import {
 	loadCampusLifeOrganizer,
 	QUERY_KEYS
 } from '@/utils/events-utils'
+import { ServiceStatus } from '@/utils/gatus-status'
 import { isValidRoom } from '@/utils/timetable-utils'
 import { toColor } from '@/utils/uniwind-utils'
 
@@ -78,7 +80,10 @@ export default function CampusLifeOrganizerScreen(): React.JSX.Element {
 
 	if (organizerQuery.isError || organizerQuery.data == null) {
 		return (
-			<ErrorView title={organizerQuery.error?.message ?? t('error.title')} />
+			<ErrorView
+				title={organizerQuery.error?.message ?? t('error.title')}
+				statusServices={ServiceStatus.CampusLife}
+			/>
 		)
 	}
 
@@ -248,9 +253,7 @@ export default function CampusLifeOrganizerScreen(): React.JSX.Element {
 						<LoadingIndicator />
 					</View>
 				) : eventsQuery.isError ? (
-					<Text className="text-label-secondary text-sm pt-2">
-						{eventsQuery.error?.message ?? t('error.title')}
-					</Text>
+					<ServiceErrorText service={ServiceStatus.CampusLife} />
 				) : organizerEvents.length > 0 ? (
 					organizerEvents.map((event: CampusLifeEvent) => (
 						<View key={event.id}>

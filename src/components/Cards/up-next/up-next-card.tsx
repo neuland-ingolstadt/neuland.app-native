@@ -5,10 +5,12 @@ import { Text, View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
 import BaseCard from '@/components/Cards/base-card'
 import { UserKindContext } from '@/components/contexts'
+import ServiceErrorText from '@/components/Error/service-error-text'
 import Divider from '@/components/Universal/divider'
 import { USER_GUEST } from '@/data/constants'
 import { useNow } from '@/hooks/useNow'
 import { formatFriendlyTime } from '@/utils/date-utils'
+import { ServiceStatus } from '@/utils/gatus-status'
 import {
 	loadTimetable,
 	TIMETABLE_GC_TIME_MS,
@@ -19,6 +21,7 @@ import {
 	getEventStatus,
 	getUpNextCardData,
 	shouldShowNextEvent,
+	TIMETABLE_EMPTY_ERROR,
 	TIMETABLE_IGNORED_ERRORS,
 	TIMETABLE_NOT_FOUND_ERROR
 } from '@/utils/up-next-utils'
@@ -37,6 +40,7 @@ export default function UpNextCard(): React.JSX.Element {
 	const {
 		data: timetable,
 		error,
+		isError,
 		isSuccess
 	} = useQuery({
 		queryKey: ['timetableV2', userKind],
@@ -53,16 +57,20 @@ export default function UpNextCard(): React.JSX.Element {
 		}
 	})
 
+	const isEmpty = error?.message === TIMETABLE_EMPTY_ERROR
+
 	const cardData = useMemo(() => {
-		if (timetable == null) {
+		if (timetable == null || isEmpty) {
 			return null
 		}
 
 		return getUpNextCardData(timetable, now)
-	}, [timetable, now])
+	}, [timetable, isEmpty, now])
 
 	const isNotYetSetUp = error?.message === TIMETABLE_NOT_FOUND_ERROR
-	const isReady = isSuccess || isNotYetSetUp
+	// Cached entries stay visible when a refresh fails
+	const isReady = isSuccess || isNotYetSetUp || isEmpty || timetable != null
+	const hasNoDataError = isError && !isReady
 
 	const eventStatus =
 		cardData?.currentEvent != null
@@ -74,7 +82,12 @@ export default function UpNextCard(): React.JSX.Element {
 		shouldShowNextEvent(cardData.currentEvent, cardData.nextEvent, now)
 
 	return (
-		<BaseCard title="timetable" onPressRoute="/timetable">
+		<BaseCard
+			title="timetable"
+			onPressRoute="/timetable"
+			noDataComponent={<ServiceErrorText service={ServiceStatus.Thi} />}
+			noDataPredicate={() => hasNoDataError}
+		>
 			{isReady &&
 				(cardData?.currentEvent != null && eventStatus != null ? (
 					<View className="gap-2 pt-2">

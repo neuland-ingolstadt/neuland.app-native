@@ -159,6 +159,7 @@ function FoodScreen(): React.JSX.Element {
 								? t('error.noMeals')
 								: (error.message ?? t('error.title'))
 						}
+						statusServices={ServiceStatus.Neuland}
 						onRefresh={refetchByUser}
 						refreshing={isRefetchingByUser}
 					/>

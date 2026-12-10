@@ -50,6 +50,7 @@ export default function LecturerList({
 		<View style={[styles.viewHorizontal, styles.page]}>
 			<ErrorView
 				title={error?.message ?? t('error.title')}
+				statusServices={ServiceStatus.Thi}
 				refreshing={isRefetchingByUser}
 				onRefresh={() => {
 					void refetchByUser()

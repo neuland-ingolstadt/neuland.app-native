@@ -14,14 +14,17 @@ import { useTranslation } from 'react-i18next'
 import { Platform, Share, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useCSSVariable, useResolveClassNames } from 'uniwind'
+import ErrorView from '@/components/Error/error-view'
 import { EventErrorView } from '@/components/Error/event-error-view'
 import FormList from '@/components/Universal/form-list'
 import { linkIcon } from '@/components/Universal/icon'
 import LinkText from '@/components/Universal/link-text'
 import LoadingIndicator from '@/components/Universal/loading-indicator'
+import { useIsServiceDown } from '@/hooks/useServiceStatus'
 import { useSheetDetailScroll } from '@/hooks/useSheetDetailScroll'
 import type { CampusLifeOrganizer } from '@/types/campus-life'
 import type { FormListSections, SectionGroup } from '@/types/components'
+import { networkError } from '@/utils/api-utils'
 import {
 	campusLifeEventListScreen,
 	campusLifeEventWebShareUrl,
@@ -37,6 +40,7 @@ import {
 	loadCampusLifeOrganizer,
 	QUERY_KEYS
 } from '@/utils/events-utils'
+import { ServiceStatus } from '@/utils/gatus-status'
 import { getPlatformHeaderButtons } from '@/utils/header-buttons'
 import { pressLink as pressLinkUtil } from '@/utils/linking'
 import { isValidRoom } from '@/utils/timetable-utils'
@@ -94,6 +98,7 @@ export default function ClEventDetail(): React.JSX.Element {
 	const organizerDetails = organizerQuery.data ?? null
 	const organizerName = organizerDetails?.name ?? eventData?.host.name ?? ''
 	const navigation = useNavigation()
+	const isServiceDown = useIsServiceDown(ServiceStatus.CampusLife)
 
 	const { scrollHandler, headerStyle, contentInsetAdjustmentBehavior } =
 		useSheetDetailScroll()
@@ -148,6 +153,20 @@ export default function ClEventDetail(): React.JSX.Element {
 			organizerKind
 		])
 	)
+
+	// A failed request is only "event not found" if the service is reachable
+	if (
+		error &&
+		!eventData &&
+		(isServiceDown || error.message === networkError)
+	) {
+		return (
+			<ErrorView
+				title={error.message}
+				statusServices={ServiceStatus.CampusLife}
+			/>
+		)
+	}
 
 	if (!isIdValid || error || (!isLoading && !eventData)) {
 		return (

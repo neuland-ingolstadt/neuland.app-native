@@ -104,6 +104,7 @@ export default function ClEventsPage({
 			) : clEventsResult.isError ? (
 				<ErrorView
 					title={clEventsResult.error?.message ?? t('error.title')}
+					statusServices={ServiceStatus.CampusLife}
 					onButtonPress={() => {
 						void refetchByUserClEvents()
 					}}

@@ -4,14 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { Image, Linking, Pressable, Text, View } from 'react-native'
 import API from '@/api/thi-authenticated-api'
 import { UserKindContext } from '@/components/contexts'
+import ServiceErrorText from '@/components/Error/service-error-text'
 import { USER_GUEST } from '@/data/constants'
+import { ServiceStatus } from '@/utils/gatus-status'
 import BaseCard from './base-card'
 
 const NewsCard = (): React.JSX.Element => {
 	const ref = useRef(null)
 	const { t } = useTranslation(['navigation', 'common'])
 	const { userKind = USER_GUEST } = use(UserKindContext)
-	const { data, isSuccess } = useQuery({
+	const { data, isSuccess, isError } = useQuery({
 		queryKey: ['thiNews'],
 		queryFn: async () => await API.getThiNews(),
 		staleTime: 1000 * 60 * 10,
@@ -25,13 +27,23 @@ const NewsCard = (): React.JSX.Element => {
 		</Text>
 	)
 
+	const hasNoDataError = isError && data == null
+
 	return (
 		<View ref={ref}>
 			<BaseCard
 				title="news"
 				onPressRoute="/news"
-				noDataComponent={noData}
-				noDataPredicate={() => isSuccess && data.length === 0}
+				noDataComponent={
+					hasNoDataError ? (
+						<ServiceErrorText service={ServiceStatus.Thi} />
+					) : (
+						noData
+					)
+				}
+				noDataPredicate={() =>
+					hasNoDataError || (isSuccess && data.length === 0)
+				}
 			>
 				{data != null && data.length > 0 && (
 					<View className="py-2.5 gap-2.5">

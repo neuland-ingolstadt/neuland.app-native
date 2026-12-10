@@ -47,6 +47,7 @@ export default function LecturerSearchSectionList({
 	) : isError ? (
 		<ErrorView
 			title={error?.message ?? t('error.title')}
+			statusServices={ServiceStatus.Thi}
 			refreshing={isRefetchingByUser}
 			onRefresh={() => {
 				void refetchByUser()

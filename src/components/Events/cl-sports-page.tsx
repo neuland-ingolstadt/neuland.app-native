@@ -274,6 +274,7 @@ export default function ClSportsPage({
 			) : sportsResult.isError ? (
 				<ErrorView
 					title={sportsResult.error?.message ?? t('error.title')}
+					statusServices={ServiceStatus.CampusLife}
 					onButtonPress={() => {
 						void refetchByUserSports()
 					}}

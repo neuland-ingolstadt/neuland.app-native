@@ -68,6 +68,7 @@ export default function ExamsPage({
 			) : isError ? (
 				<ErrorView
 					title={error?.message ?? t('error.title')}
+					statusServices={ServiceStatus.Thi}
 					onButtonPress={() => {
 						void refetchByUser()
 					}}

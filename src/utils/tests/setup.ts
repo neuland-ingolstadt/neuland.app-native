@@ -9,6 +9,9 @@ const SRC_ROOT = new URL('../../', import.meta.url).pathname
 ;(globalThis as typeof globalThis & { __DEV__?: boolean }).__DEV__ ??= true
 
 mockReactNative()
+void mock.module('expo-clipboard', () => ({
+	setStringAsync: mock(() => Promise.resolve(true))
+}))
 
 // Register shared mocks first so sticky Bun mock.module always has complete exports.
 mock.module(`${SRC_ROOT}utils/storage.ts`, () => storageMock)

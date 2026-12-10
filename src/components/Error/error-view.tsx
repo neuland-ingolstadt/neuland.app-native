@@ -283,7 +283,7 @@ export default function ErrorView({
 	const outageServices = useMatchedServiceOutage(statusServices)
 	const isConfirmedOutage = outageServices.length > 0
 	const shouldTrack = isTrackedError(title, isCritical)
-	const showBox = !inModal && shouldTrack
+	const showBox = !inModal && shouldTrack && !isConfirmedOutage
 	const showRefresh = refreshing != null && !isAuthError(title)
 	const showPullHint = showRefresh || showPullLabel === true
 

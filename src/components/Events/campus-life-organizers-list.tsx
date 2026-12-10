@@ -15,6 +15,7 @@ import type {
 } from '@/types/campus-life'
 import { campusLifeOrganiserParams } from '@/utils/campus-life-utils'
 import { loadCampusLifeOrganizers, QUERY_KEYS } from '@/utils/events-utils'
+import { ServiceStatus } from '@/utils/gatus-status'
 import { toColor } from '@/utils/uniwind-utils'
 
 type OrganizersPage = 'clEvents' | 'thiEvents'
@@ -61,6 +62,7 @@ export default function CampusLifeOrganizersList({
 			) : organizersQuery.isError ? (
 				<ErrorView
 					title={organizersQuery.error?.message ?? t('error.title')}
+					statusServices={ServiceStatus.CampusLife}
 					onButtonPress={() => {
 						void refetchByUser()
 					}}

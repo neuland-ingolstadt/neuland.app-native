@@ -127,6 +127,7 @@ export default function LibraryCode(): React.JSX.Element {
 			) : isError ? (
 				<ErrorView
 					title={error.message ?? t('error.title')}
+					statusServices={ServiceStatus.Thi}
 					onRefresh={refetchByUser}
 					refreshing={isRefetchingByUser}
 				/>
