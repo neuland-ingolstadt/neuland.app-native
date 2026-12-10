@@ -264,7 +264,7 @@ export default function Profile(): React.JSX.Element {
 					refreshing={isRefetchingByUser}
 				/>
 			)}
-			{isPaused && (
+			{isPaused && !isSuccess && !isError && (
 				<ErrorView
 					title={networkError}
 					statusServices={ServiceStatus.Thi}

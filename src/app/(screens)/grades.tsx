@@ -214,7 +214,7 @@ export default function GradesSCreen(): React.JSX.Element {
 					/>
 				</View>
 			)}
-			{isPaused && !isSuccess && (
+			{isPaused && !isSuccess && !isError && (
 				<ErrorView
 					title={networkError}
 					statusServices={ServiceStatus.Thi}
