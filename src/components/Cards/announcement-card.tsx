@@ -30,6 +30,27 @@ import { getAnnouncementPlatform } from '@/utils/web-host'
 
 type UserKindEnum = components['schemas']['UserKindEnum']
 
+const ANNOUNCEMENT_STYLES = {
+	INFO: {
+		background: 'bg-primary-background',
+		ios: { name: 'megaphone.fill', size: 15 },
+		android: { name: 'campaign', size: 23, variant: 'outlined' },
+		web: { name: 'Megaphone', size: 20 }
+	},
+	WARNING: {
+		background: 'bg-warning/15',
+		ios: { name: 'exclamationmark.triangle.fill', size: 15 },
+		android: { name: 'warning', size: 23, variant: 'filled' },
+		web: { name: 'TriangleAlert', size: 20 }
+	},
+	CRITICAL: {
+		background: 'bg-notification/15',
+		ios: { name: 'exclamationmark.octagon.fill', size: 16 },
+		android: { name: 'error', size: 23, variant: 'filled' },
+		web: { name: 'OctagonAlert', size: 20 }
+	}
+} as const
+
 interface AnnouncementCardProps {
 	data: Announcement[]
 }
@@ -41,6 +62,8 @@ const AnnouncementCard = ({
 	const { t } = useTranslation('navigation')
 	const { userKind = 'guest' } = use(UserKindContext)
 	const labelColor = toColor(useCSSVariable('--color-label'))
+	const warningColor = toColor(useCSSVariable('--color-warning'))
+	const criticalColor = toColor(useCSSVariable('--color-notification'))
 	const { width } = useWindowDimensions()
 	const isLargeScreen = width > 768
 
@@ -79,7 +102,8 @@ const AnnouncementCard = ({
 						) &&
 						new Date(announcement.startDateTime).getTime() < now &&
 						new Date(announcement.endDateTime).getTime() > now &&
-						!hiddenAnnouncements.includes(String(announcement.id))
+						(announcement.dismissible === false ||
+							!hiddenAnnouncements.includes(String(announcement.id)))
 				)
 				.sort((a, b) => a.priority - b.priority)
 		},
@@ -114,7 +138,21 @@ const AnnouncementCard = ({
 		return null
 	}
 
-	const { id, contents, url, imageUrl } = filteredAnnouncements[0]
+	const {
+		id,
+		contents,
+		url,
+		imageUrl,
+		dismissible = true,
+		icon = 'INFO'
+	} = filteredAnnouncements[0]
+	// Falls back for icons this app version does not know yet
+	const iconStyle = ANNOUNCEMENT_STYLES[icon] ?? ANNOUNCEMENT_STYLES.INFO
+	const iconColor = {
+		INFO: undefined,
+		WARNING: warningColor,
+		CRITICAL: criticalColor
+	}[icon]
 	const language = i18n.language as LanguageKey
 	const localized = contents[language] ?? contents.en
 
@@ -127,30 +165,35 @@ const AnnouncementCard = ({
 		>
 			<View className="p-card">
 				<View className="items-center flex-row gap-2.5">
-					<View className="w-9 h-9 rounded-full bg-primary-background justify-center items-center mr-1">
+					<View
+						className={`w-9 h-9 rounded-full justify-center items-center mr-1 ${iconStyle.background}`}
+					>
 						<Animated.View style={animatedIconStyle}>
 							<PlatformIcon
-								ios={{ name: 'megaphone.fill', size: 15 }}
-								android={{ name: 'campaign', size: 23, variant: 'outlined' }}
-								web={{ name: 'Megaphone', size: 20 }}
+								ios={iconStyle.ios}
+								android={iconStyle.android}
+								web={iconStyle.web}
+								style={iconColor ? { color: iconColor } : undefined}
 							/>
 						</Animated.View>
 					</View>
 					<Text className="text-text flex-1 text-[17px] font-semibold android:pb-0.5">
 						{localized?.title ?? ''}
 					</Text>
-					<Pressable
-						onPress={handlePressClose(id)}
-						hitSlop={10}
-						className="w-8 h-8 items-center justify-center"
-					>
-						<PlatformIcon
-							ios={{ name: 'xmark', size: 14 }}
-							android={{ name: 'close', size: 24 }}
-							web={{ name: 'X', size: 20 }}
-							style={{ color: labelColor, opacity: 0.7 }}
-						/>
-					</Pressable>
+					{dismissible && (
+						<Pressable
+							onPress={handlePressClose(id)}
+							hitSlop={10}
+							className="w-8 h-8 items-center justify-center"
+						>
+							<PlatformIcon
+								ios={{ name: 'xmark', size: 14 }}
+								android={{ name: 'close', size: 24 }}
+								web={{ name: 'X', size: 20 }}
+								style={{ color: labelColor, opacity: 0.7 }}
+							/>
+						</Pressable>
+					)}
 				</View>
 				<View
 					className={`gap-card items-start ${isLargeScreen ? 'flex-row' : 'flex-col'}`}
