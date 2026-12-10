@@ -9,7 +9,7 @@ const SRC_ROOT = new URL('../../', import.meta.url).pathname
 ;(globalThis as typeof globalThis & { __DEV__?: boolean }).__DEV__ ??= true
 
 mockReactNative()
-mock.module('expo-clipboard', () => ({
+void mock.module('expo-clipboard', () => ({
 	setStringAsync: mock(() => Promise.resolve(true))
 }))
 
