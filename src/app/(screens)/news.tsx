@@ -52,6 +52,7 @@ export default function NewsScreen(): React.JSX.Element {
 				<View className="ios:h-[90%] android:h-full android:pt-[100px]">
 					<ErrorView
 						title={error.message}
+						statusServices={ServiceStatus.Thi}
 						onRefresh={() => {
 							void refetchByUser()
 						}}

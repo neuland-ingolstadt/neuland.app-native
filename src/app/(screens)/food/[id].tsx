@@ -31,6 +31,7 @@ import {
 	mealName,
 	shareMeal
 } from '@/utils/food-utils'
+import { ServiceStatus } from '@/utils/gatus-status'
 import { getPlatformHeaderButtons } from '@/utils/header-buttons'
 import {
 	buildMealDetailSections,
@@ -93,7 +94,7 @@ export default function FoodDetail(): React.JSX.Element {
 		}, [foodData, i18n, userKind, navigation])
 	)
 
-	if (isLoading || !queryData) {
+	if (isLoading || (!queryData && !error)) {
 		// Keep a root ScrollView mounted so UIKit can attach the sheet header blur.
 		return (
 			<Animated.ScrollView
@@ -111,6 +112,7 @@ export default function FoodDetail(): React.JSX.Element {
 			<ErrorView
 				title={t('details.error.title')}
 				message={t('details.error.message')}
+				statusServices={ServiceStatus.Neuland}
 			/>
 		)
 	}

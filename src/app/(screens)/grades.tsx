@@ -207,6 +207,7 @@ export default function GradesSCreen(): React.JSX.Element {
 								? t('grades.temporarilyUnavailable')
 								: error.message
 						}
+						statusServices={ServiceStatus.Thi}
 						onRefresh={refetchByUser}
 						refreshing={isRefetchingByUser}
 						isCritical={!isUnavailableError}

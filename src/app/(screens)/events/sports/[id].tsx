@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { Linking, Platform, Share, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useCSSVariable } from 'uniwind'
+import ErrorView from '@/components/Error/error-view'
 import { EventErrorView } from '@/components/Error/event-error-view'
 import FormList from '@/components/Universal/form-list'
 import type { LucideIcon } from '@/components/Universal/icon'
@@ -30,6 +31,7 @@ import {
 } from '@/types/university-sports'
 import { formatFriendlyTimeRange } from '@/utils/date-utils'
 import { loadUniversitySportsEvents, QUERY_KEYS } from '@/utils/events-utils'
+import { ServiceStatus } from '@/utils/gatus-status'
 import { getPlatformHeaderButtons } from '@/utils/header-buttons'
 import { pressLink as pressLinkUtil } from '@/utils/linking'
 import { copyToClipboard } from '@/utils/ui-utils'
@@ -100,7 +102,7 @@ export default function SportsEventDetail(): React.JSX.Element {
 		}, [navigation, sportsEvent, t, language, id])
 	)
 
-	if (isLoading || !queryData) {
+	if (isLoading || (!queryData && !error)) {
 		// Keep the scroll view mounted so UIKit can attach native scroll edges.
 		return (
 			<Animated.ScrollView
@@ -113,7 +115,16 @@ export default function SportsEventDetail(): React.JSX.Element {
 		)
 	}
 
-	if (error || sportsEvent == null) {
+	if (error && sportsEvent == null) {
+		return (
+			<ErrorView
+				title={error.message}
+				statusServices={ServiceStatus.CampusLife}
+			/>
+		)
+	}
+
+	if (sportsEvent == null) {
 		return <EventErrorView eventType="sports" />
 	}
 

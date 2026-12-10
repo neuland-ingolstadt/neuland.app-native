@@ -5,12 +5,14 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
+import ServiceErrorText from '@/components/Error/service-error-text'
 import EventItem from '@/components/Universal/event-item'
 import type { LanguageKey } from '@/localization/i18n'
 import type { Sports, WeekdayEnum } from '@/types/university-sports'
 import { sportsLocalizedTitle } from '@/types/university-sports'
 import { formatFriendlyTimeRange } from '@/utils/date-utils'
 import { loadUniversitySportsEvents, QUERY_KEYS } from '@/utils/events-utils'
+import { ServiceStatus } from '@/utils/gatus-status'
 import { toColor } from '@/utils/uniwind-utils'
 import BaseCard from './base-card'
 
@@ -36,7 +38,11 @@ function handleSportsItemPress(id: number): void {
 const SportsCard = (): React.JSX.Element => {
 	const primaryColor = String(toColor(useCSSVariable('--color-primary')) ?? '')
 	const { t, i18n } = useTranslation('common')
-	const { data: sportsByWeekday = [], isSuccess } = useQuery({
+	const {
+		data: sportsByWeekday = [],
+		isSuccess,
+		isError
+	} = useQuery({
 		queryKey: [QUERY_KEYS.UNIVERSITY_SPORTS],
 		queryFn: loadUniversitySportsEvents,
 		staleTime: 1000 * 60 * 60,
@@ -54,15 +60,25 @@ const SportsCard = (): React.JSX.Element => {
 		</Text>
 	)
 
+	const hasNoDataError = isError && sportsEvents.length === 0
+
 	return (
 		<BaseCard
 			title="sports"
 			onPressRoute="/sports"
 			hasInteractiveContent
-			noDataComponent={noData}
-			noDataPredicate={() => isSuccess && sportsEvents.length === 0}
+			noDataComponent={
+				hasNoDataError ? (
+					<ServiceErrorText service={ServiceStatus.CampusLife} />
+				) : (
+					noData
+				)
+			}
+			noDataPredicate={() =>
+				hasNoDataError || (isSuccess && sportsEvents.length === 0)
+			}
 		>
-			{isSuccess && sportsEvents.length > 0 && (
+			{sportsEvents.length > 0 && (
 				<View className="mt-2.5 gap-3 border-border">
 					{sportsEvents.map((event) => (
 						<Pressable

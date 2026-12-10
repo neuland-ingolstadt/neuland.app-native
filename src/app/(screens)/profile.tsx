@@ -259,6 +259,7 @@ export default function Profile(): React.JSX.Element {
 			{isError && (
 				<ErrorView
 					title={error.message}
+					statusServices={ServiceStatus.Thi}
 					onRefresh={refetchByUser}
 					refreshing={isRefetchingByUser}
 				/>

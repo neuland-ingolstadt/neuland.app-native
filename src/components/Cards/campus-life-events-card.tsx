@@ -4,6 +4,7 @@ import type React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Platform, Pressable, Text, View } from 'react-native'
 import { useCSSVariable } from 'uniwind'
+import ServiceErrorText from '@/components/Error/service-error-text'
 import EventItem from '@/components/Universal/event-item'
 import type { LanguageKey } from '@/localization/i18n'
 import type {
@@ -15,6 +16,7 @@ import {
 	campusLifeEventDetailParams
 } from '@/utils/campus-life-utils'
 import { loadCampusLifeEvents, QUERY_KEYS } from '@/utils/events-utils'
+import { ServiceStatus } from '@/utils/gatus-status'
 import { toColor } from '@/utils/uniwind-utils'
 import BaseCard from './base-card'
 
@@ -32,7 +34,11 @@ export default function CampusLifeEventsCard({
 	const primaryColor = String(toColor(useCSSVariable('--color-primary')) ?? '')
 	const { i18n } = useTranslation('navigation')
 	const { t } = useTranslation('common')
-	const { data: events = [], isSuccess } = useQuery<CampusLifeEvent[]>({
+	const {
+		data: events = [],
+		isSuccess,
+		isError
+	} = useQuery<CampusLifeEvent[]>({
 		queryKey: [QUERY_KEYS.CAMPUS_LIFE_EVENTS, organizerKind],
 		queryFn: () => loadCampusLifeEvents({ organizerKind }),
 		staleTime: 1000 * 60 * 5,
@@ -65,15 +71,25 @@ export default function CampusLifeEventsCard({
 		</Text>
 	)
 
+	const hasNoDataError = isError && events.length === 0
+
 	return (
 		<BaseCard
 			title={title}
 			onPressRoute={listRoute}
 			hasInteractiveContent
-			noDataComponent={noData}
-			noDataPredicate={() => isSuccess && events.length === 0}
+			noDataComponent={
+				hasNoDataError ? (
+					<ServiceErrorText service={ServiceStatus.CampusLife} />
+				) : (
+					noData
+				)
+			}
+			noDataPredicate={() =>
+				hasNoDataError || (isSuccess && events.length === 0)
+			}
 		>
-			{isSuccess && events.length > 0 && (
+			{events.length > 0 && (
 				<View className="mt-2.5 gap-3 border-border">
 					{events.slice(0, 2).map((event) => (
 						<Pressable

@@ -115,6 +115,7 @@ function TimetableScreen(): React.JSX.Element {
 				) : error ? (
 					<ErrorView
 						title={error?.message ?? 'An error occurred'}
+						statusServices={ServiceStatus.Thi}
 						refreshing={isRefetchingByUser}
 						onRefresh={() => {
 							void refetchByUser()

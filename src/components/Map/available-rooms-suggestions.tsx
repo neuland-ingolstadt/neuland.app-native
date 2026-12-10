@@ -1,14 +1,17 @@
+import { useIsFetching } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import type { FeatureCollection } from 'geojson'
 import React, { use } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, Text, View } from 'react-native'
 import { UserKindContext } from '@/components/contexts'
+import ServiceErrorText from '@/components/Error/service-error-text'
 import Divider from '@/components/Universal/divider'
 import LoadingIndicator from '@/components/Universal/loading-indicator'
 import { MapContext } from '@/contexts/map'
 import { USER_GUEST } from '@/data/constants'
 import type { SelectMapElement } from '@/types/map'
+import { ServiceStatus } from '@/utils/gatus-status'
 import { ROOMS_ALL } from '@/utils/map-constants'
 import { AllRoomsAvailable } from './all-rooms-available'
 import { AvailableRoomRow } from './available-room-row'
@@ -25,6 +28,7 @@ const AvailableRoomsSuggestions = ({
 	const { t } = useTranslation('common')
 	const { userKind = USER_GUEST } = use(UserKindContext)
 	const { availableRooms } = use(MapContext)
+	const isFetchingRooms = useIsFetching({ queryKey: ['freeRooms'] }) > 0
 
 	return (
 		<View testID="map-available-rooms">
@@ -63,7 +67,13 @@ const AvailableRoomsSuggestions = ({
 						{t('pages.map.details.room.signIn')}
 					</Text>
 				) : availableRooms === null ? (
-					<LoadingIndicator style={{ marginVertical: 30 }} />
+					isFetchingRooms ? (
+						<LoadingIndicator style={{ marginVertical: 30 }} />
+					) : (
+						<View className="items-center pb-[30px] pt-5">
+							<ServiceErrorText service={ServiceStatus.Thi} />
+						</View>
+					)
 				) : availableRooms.length === 0 ? (
 					<Text className="text-text text-base py-[30px] text-center">
 						{t('pages.map.noAvailableRooms')}
