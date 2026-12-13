@@ -8,7 +8,7 @@ COPY patches patches
 RUN bun install --ignore-scripts --frozen-lockfile
 
 # Build stage: Use a Node.js image for the build process
-FROM node:26@sha256:f8e5d4bb28fa55c74f1345166a082a10b7c68f22304350c1ce0d18358ae94996 AS build
+FROM node:26@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff AS build
 WORKDIR /usr/src/app
 
 # Copy dependencies and project files
@@ -41,7 +41,7 @@ ENV NODE_ENV=production
 RUN npm run licences:bundle && node --experimental-strip-types config/sync-maplibre-worker.ts && npx expo export -p web -c
 
 # Final stage: Serve static files using NGINX
-FROM nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS final
+FROM nginx:1.31.11-alpine@sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e AS final
 
 COPY --from=build /usr/src/app/dist /usr/share/nginx/html
 
